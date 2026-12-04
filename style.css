@@ -75,8 +75,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--sun); outli
 
 /* the stage */
 .stage { grid-area: stage; position: relative; overflow: hidden; background: var(--blush); }
-.scene, .doll, .sparkle { position: absolute; inset: 0; width: 100%; height: 100%; }
-.doll { padding-top: 6px; transform-origin: 50% 100%; }
+.stage > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage > .doll { padding-top: 6px; transform-origin: 50% 100%; }
 .sparkle { pointer-events: none; }
 .sparkle .tw { animation: twinkle .9s ease-out forwards; transform-box: fill-box; transform-origin: center; }
 @keyframes twinkle { 0% { opacity: 0; transform: scale(.2) rotate(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.3) rotate(80deg); } }
@@ -179,8 +179,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--sun); outli
 .tile svg { width: 100%; height: 100%; display: block; }
 .tile[aria-pressed="true"] { border-color: var(--rasp); background: var(--blush); box-shadow: 0 0 0 2px var(--sun) inset; }
 .tile.none svg { padding: 22%; }
-.tile.scene { aspect-ratio: 5 / 6; padding: 0 0 6px; overflow: hidden; }
-.tile.scene svg { border-radius: 14px 14px 0 0; }
+.tile.backdrop { aspect-ratio: 5 / 6; padding: 0 0 6px; overflow: hidden; }
+.tile.backdrop svg { border-radius: 14px 14px 0 0; }
 .tile.sq { aspect-ratio: 1; }
 .chip {
   border: 2px solid var(--line);
@@ -242,7 +242,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--sun); outli
 /* runway show */
 .app.showing { grid-template-rows: 0 minmax(0, 1fr) 0; }
 .app.showing .bar, .app.showing .closet, .app.showing .tools { display: none; }
-.app.showing .doll { animation: sway 3.2s ease-in-out infinite; }
+.app.showing .stage > .doll { animation: sway 3.2s ease-in-out infinite; }
 .app.showing .exitshow { display: block; position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; }
 .exitshow { border: 0; background: #fff; color: var(--rasp-d); border-radius: 999px; padding: 12px 22px; font-weight: 900; box-shadow: 0 4px 0 #0002; min-height: 44px; }
 @keyframes sway { 0%, 100% { transform: rotate(-1.4deg) translateY(0); } 50% { transform: rotate(1.4deg) translateY(-6px); } }
@@ -260,6 +260,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--sun); outli
 @media (max-height: 560px) and (orientation: landscape) { .bar { padding-block: 4px; } .logo { font-size: 24px; } .av { width: 38px; height: 38px; } }
 @media (max-width: 430px) { .logo { font-size: 25px; } .bar { gap: 8px; } .av { width: 40px; height: 40px; } .dolls { gap: 6px; } }
 @media (prefers-reduced-motion: reduce) {
-  .sparkle .tw, .app.showing .doll { animation: none; }
+  .sparkle .tw, .app.showing .stage > .doll { animation: none; }
   .av { transition: none; }
 }

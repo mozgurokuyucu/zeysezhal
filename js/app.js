@@ -182,7 +182,7 @@ const drawPane = () => {
     h += sec('Blush', swatches('face.blush', Z.BLUSH, lk.face.blush, { wrap: true, none: true, label: 'Blush' }));
     h += sec('Little details', `<div class="row wrap"><button class="chip" data-act="face.freckles" aria-pressed="${!!lk.face.freckles}">Freckles</button><button class="chip" data-act="face.mole" aria-pressed="${!!lk.face.mole}">Beauty mark</button></div>`);
   } else if (t.id === 'scene') {
-    h += sec('Backdrops', `<div class="grid wide">${Z.SCENES.map(s => `<button class="tile scene" data-act="scene" data-v="${s.id}" aria-pressed="${lk.scene === s.id}"><svg viewBox="0 0 600 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${Z.scene(s.id, nid('s'))}</svg><span>${esc(s.name)}</span></button>`).join('')}</div>`);
+    h += sec('Backdrops', `<div class="grid wide">${Z.SCENES.map(s => `<button class="tile backdrop" data-act="scene" data-v="${s.id}" aria-pressed="${lk.scene === s.id}"><svg viewBox="0 0 600 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${Z.scene(s.id, nid('s'))}</svg><span>${esc(s.name)}</span></button>`).join('')}</div>`);
   } else if (t.slots) {
     h += sec('Earrings', '') + slotPanel(lk, 'earrings', { title: 'Earring colour' });
     h += sec('Necklaces', '') + slotPanel(lk, 'necklace', { title: 'Necklace colour' });
