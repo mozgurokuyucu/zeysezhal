@@ -19,7 +19,7 @@ T.neck = (type, n, depth, e) => {
 T.hem = (xL, y, type = 'straight', amp = 5, curve = 0) => {
   const w = 150 - xL, pts = [[xL, y, 'c']];
   const cy = t => y + curve * Math.sin(t * Math.PI / 2);
-  if (type === 'straight') { if (curve) pts.push([xL + w * 0.5, cy(0.5)]); pts.push([150, y + curve, curve > 0 ? undefined : 'c']); return pts.map(p => p[2] ? p : [p[0], p[1]]); }
+  if (type === 'straight') { if (curve) pts.push([xL + w * 0.5, cy(0.5)]); pts.push([150, y + curve, curve ? undefined : 'c']); return pts.map(p => p[2] ? p : [p[0], p[1]]); }
   const step = type === 'zigzag' ? 15 : type === 'fringe' ? 5 : 10.5;
   const n = Math.max(2, Math.round(w / step));
   for (let i = 1; i <= n; i++) {
@@ -265,5 +265,97 @@ add('outer', [
   { id: 'varsity', name: 'Varsity jacket', c: '#1f2e63', pc: '#ffffff', draw: g => { g.op = 4; const s2 = g.c2 === g.c ? '#ffffff' : g.c2; return g.fab([...T.sleeves(166, { e: 5 })], { color: s2, noPat: true }) + g.fab(T.jacket({ hem: 300, e: 5, open: 4, vY: 168 })) + g.fab([...T.cuffs(166, 10, 5.6), T.band(290, 304, 5.5)], { color: g.c, noPat: true }) + Z.line('M100,296 h40 M160,296 h40', s2, 2) + buttons(144, [196, 222, 248, 274], s2, 2.4); } },
   { id: 'cape', name: 'Cape', c: '#6d2d6b', draw: g => g.fab([Z.path(Z.mirror([[150, 158], [L(14), 156, 'c'], [L(32), 162], [L(50), 176], [L(64), 230], [L(78), 340], [L(88), 470, 'c'], [L(60), 476], [L(30), 470], [L(8), 466, 'c'], [L(6), 180, 'c'], [150, 172]]))]) + g.det('M120,180 Q100,320 92,466 M180,180 Q200,320 208,466', 1.1) + `<circle cx="150" cy="166" r="5" fill="#e0b84f" stroke="#8a6a1f" stroke-width="1.2"/>` },
   { id: 'ziphoodie', name: 'Zip hoodie', c: '#2fbf71', back: g => g.fab([Z.path(Z.mirror([[150, 64], [126, 66], [107, 84], [100, 122], [104, 160], [116, 176], [150, 170]]))], { noPat: true }), draw: g => { g.op = 2; return g.fab([...T.sleeves(162, { e: 5, puff: 2 }), ...T.jacket({ hem: 300, e: 5, open: 2, vY: 170 })]) + g.fab([...T.cuffs(166, 10, 4.6), T.band(298, 312, 5.5)]) + g.fab([Z.path([[133, 155], [124, 160], [128, 178], [150, 186], [172, 178], [176, 160], [167, 155], [160, 168], [150, 172], [140, 168]])]) + Z.line('M150,172 L150,310', '#c7cbd6', 1.6) + g.det('M118,262 q12,2 22,10 M182,262 q-12,2 -22,10', 1.2); } }
+]);
+/* ---- more skirts and shorts, grouped in the Bottoms tab ---- */
+const bothD = d => d + Z.flipD(d);
+const more = (slot, list) => list.forEach(i => { i.slot = slot; Z.ITEMS[slot].push(i); });
+const SKIRT_IDS = ['mini', 'pleated', 'tutu', 'pencil', 'aline', 'maxi', 'mermaidskirt', 'tiered', 'denimskirt'];
+Z.ITEMS.bottom.forEach(i => { i.group = SKIRT_IDS.includes(i.id) ? 'Skirts' : ['denimshorts', 'shorts'].includes(i.id) ? 'Shorts' : 'Trousers'; });
+const shortsBase = (hem, hw, e = 2.6, wY = 266) => Z.path(T.pants({ wY, hem, fit: 'straight', hw, e }));
+const lace = (x0, x1, y, c, w = 1.4) => { let d = `M${x0},${y}`; for (let x = x0; x < x1 - 2; x += 5) d += ' q2.5,4 5,0'; return Z.line(d, c, w); };
+const legFrill = (y, hw) => {
+  const cx = B.legC(y), w = hw + 4, x0 = cx - w, x1 = Math.min(150, cx + w), n = 10, pts = [[x0, y - 2, 'c'], [x1, y - 2, 'c']];
+  for (let i = 1; i <= n; i++) { const x = x1 - (x1 - x0) * i / n; pts.push(i % 2 ? [x, y + 11] : [x, y + 7, 'c']); }
+  return [Z.path(pts), Z.path(Z.flip(pts))];
+};
+T.pearls = (pts, r = 2.4) => pts.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="#fffaf2" stroke="#cdb9a8" stroke-width=".8"/><circle cx="${(x - r * 0.35).toFixed(1)}" cy="${(y - r * 0.35).toFixed(1)}" r="${(r * 0.3).toFixed(1)}" fill="#fff"/>`).join('');
+T.shell = (cx, cy, s, c, rot = 0) => `<g transform="rotate(${rot} ${cx} ${cy})"><path d="M${cx - s},${cy} Q${cx},${cy - s * 1.5} ${cx + s},${cy} L${cx + s * 0.25},${cy + s * 0.9} L${cx - s * 0.25},${cy + s * 0.9}Z" fill="${c}" stroke="${Z.outline(c)}" stroke-width="1.2" stroke-linejoin="round"/>${Z.line([-0.6, -0.2, 0.2, 0.6].map(k => `M${cx},${(cy + s * 0.82).toFixed(1)} L${(cx + k * s).toFixed(1)},${(cy - s * 0.7 * (1 - k * k)).toFixed(1)}`).join(''), Z.outline(c), 0.9, 'opacity=".7"')}</g>`;
+
+more('bottom', [
+  { id: 'skater', name: 'Skater skirt', group: 'Skirts', c: '#8a4fff', skirt: true, armsOver: true, draw: g => g.fab([T.skirt({ hem: 372, hw: 74, kind: 'full', pow: 1.7, hemType: 'wave', amp: 3 })]) + g.fab([T.band(262, 272, 2.4)]) + T.folds(270, 372, 28, 74, 3, Z.detail(g.c)) },
+  { id: 'bubble', name: 'Bubble skirt', group: 'Skirts', c: '#ff8cc6', skirt: true, armsOver: true, draw: g => g.fab([Z.path(Z.mirror([[150, 262], [L(B.tHW(262) + 2.4), 262, 'c'], [L(44), 288], [L(60), 316], [L(66), 342], [L(62), 362], [L(50), 374], [L(30), 379], [150, 380]]))]) + g.fab([T.band(262, 272, 2.4)]) + g.det('M104,366 q4,-8 2,-16 M124,376 q2,-8 0,-16 M150,380 L150,364 M176,376 q-2,-8 0,-16 M196,366 q-4,-8 -2,-16', 1.1) },
+  { id: 'wrapskirt', name: 'Wrap skirt', group: 'Skirts', c: '#e8b923', skirt: true, draw: g => g.fab([T.skirt({ hem: 436, hw: 60, curve: 4 })]) + g.fab([T.band(262, 272, 2.4)]) + g.det('M176,272 Q170,360 128,438', 1.4) + T.bow(176, 276, 6, g.c) },
+  { id: 'highlow', name: 'High-low skirt', group: 'Skirts', c: '#13a8a8', skirt: true, draw: g => g.fab([T.skirt({ hem: 590, hw: 84, hemType: 'wave', amp: 4 })], { color: Z.shade(g.c, -0.18) }) + g.fab([T.skirt({ hem: 412, hw: 68, curve: -36 })]) + g.fab([T.band(262, 272, 2.4)]) + T.folds(272, 372, 28, 58, 2, Z.detail(g.c)) },
+  { id: 'tullemidi', name: 'Tulle midi', group: 'Skirts', c: '#ffd1e6', skirt: true, draw: g => [0, 1, 2].map(i => g.fab([T.skirt({ hem: 506 - i * 14, hw: 76 - i * 6, hemType: 'wave', amp: 3 })], { color: Z.shade(g.c, i * 0.12), op: 0.82, noPat: i < 2 })).join('') + g.fab([T.band(262, 272, 2.4)], { noPat: true }) },
+  { id: 'rufflemini', name: 'Ruffle mini', group: 'Skirts', c: '#fff27a', skirt: true, draw: g => g.fab([T.skirt({ hem: 362, hw: 62, hemType: 'scallop', amp: 4 })]) + g.fab([T.skirt({ hem: 338, hw: 52, hemType: 'scallop', amp: 3.5 })]) + g.fab([T.band(262, 272, 2.4)]) },
+  { id: 'kilt', name: 'Tartan kilt', group: 'Skirts', c: '#e3263b', p: 'plaid', pc: '#1f2e63', skirt: true, draw: g => g.fab([T.skirt({ hem: 398, hw: 64, hemType: 'zigzag', amp: 2.5 })]) + g.fab([T.band(262, 272, 2.4)]) + g.det('M133,274 L123,394 M150,274 L150,398 M167,274 L177,394', 1) + Z.line('M184,300 L190,352', '#e0b84f', 2.2) + '<circle cx="184" cy="300" r="2.8" fill="#e0b84f" stroke="#a8862f"/>' },
+  { id: 'sparklemini', name: 'Sparkle mini', group: 'Skirts', c: '#e0b84f', p: 'sparkle', pc: '#ffffff', skirt: true, draw: g => g.fab([T.skirt({ hem: 356, hw: 55 })]) + g.fab([T.band(262, 270, 2.4)]) },
+  { id: 'bike', name: 'Bike shorts', group: 'Shorts', c: '#22202a', pc: '#ff3d9a', tuck: true, draw: g => g.fab([Z.path(T.pants({ hem: 414, fit: 'skinny', e: 1, wY: 262 }))]) + g.fab([T.band(262, 272, 1.6)]) + bothD(Z.line('M116,296 L114,410', g.c2 === g.c ? '#ff3d9a' : g.c2, 2.2)) },
+  { id: 'paperbag', name: 'Paperbag shorts', group: 'Shorts', c: '#d9b48f', draw: g => g.fab([shortsBase(378, 24, 3, 258)]) + g.fab([Z.path(Z.mirror([[150, 247], [142, 250.5], [134, 246], [126, 250.5], [L(B.tHW(248) + 4), 247, 'c'], [L(B.tHW(258) + 3.4), 258, 'c'], [150, 258]])), T.band(257, 267, 3.4)]) + g.det('M150,268 L150,330 M104,366 L148,366 M152,366 L196,366', 1.1) + T.bow(138, 262, 6, g.c) },
+  { id: 'ruffleshorts', name: 'Ruffle shorts', group: 'Shorts', c: '#ffd1e6', draw: g => g.fab([shortsBase(364, 24)]) + g.fab(legFrill(362, 24)) + g.fab([T.band(264, 274, 2.6)]) },
+  { id: 'running', name: 'Running shorts', group: 'Shorts', c: '#2f6fe0', pc: '#ffffff', draw: g => g.fab([shortsBase(362, 24)]) + g.fab([T.band(264, 274, 2.6)]) + bothD(Z.line('M105,359 L149,359', g.c2 === g.c ? '#ffffff' : g.c2, 2.6) + g.det('M106,342 L109,358', 1.2)) + g.det('M146,274 l-3,16 M154,274 l3,16', 1.1) },
+  { id: 'bermuda', name: 'Bermuda shorts', group: 'Shorts', c: '#8fd3ff', draw: g => g.fab([shortsBase(452, 19.5, 2.8)]) + g.fab([T.band(264, 276, 2.8)]) + g.det('M150,276 L150,330 M118,284 q10,12 18,4 M182,284 q-10,12 -18,4 M111,438 L148,438 M152,438 L189,438', 1.1) + T.buttons(150, [270], '#ffffff', 2.2) },
+  { id: 'cargoshorts', name: 'Cargo shorts', group: 'Shorts', c: '#7d8b3a', draw: g => g.fab([shortsBase(402, 23, 3)]) + g.fab([T.band(264, 276, 3)]) + g.fab([Z.path([[106, 352, 'c'], [124, 352, 'c'], [124, 382, 'c'], [106, 382, 'c']]), Z.path([[194, 352, 'c'], [176, 352, 'c'], [176, 382, 'c'], [194, 382, 'c']])]) + g.det('M106,360 h18 M176,360 h18 M150,278 L150,330', 1.1) }
+]);
+
+/* ---- pajamas: whole sets, like dresses ---- */
+const pjPants = (hem = 640, hw = 18, e = 3.4) => Z.path(T.pants({ wY: 266, hem, fit: 'straight', hw, e }));
+const pipe = (g, d, w = 2) => Z.line(d, g.c2 === g.c ? '#ffffff' : g.c2, w);
+const pjShirt = g => g.fab([...T.sleeves(164, { e: 4 }), T.torso({ neck: 'v', n: 12, depth: 186, hem: 314, e: 4, loose: 0.8, curve: 4 })]) + g.fab(T.cuffs(164, 8, 5)) + g.fab(collar());
+const pjPocket = () => [Z.path([[160, 228, 'c'], [178, 228, 'c'], [178, 248, 'c'], [160, 248, 'c']])];
+const HOOD = Z.path(Z.mirror([[150, 30], [120, 33], [98, 54], [88, 98], [92, 148], [108, 174], [150, 170]]));
+const HOOD_RIM = Z.path([[133, 155], [124, 160], [128, 178], [150, 190], [172, 178], [176, 160], [167, 155], [160, 170], [150, 176], [140, 170]]);
+const onesie = g => {
+  const cuff = [[B.legC(618) - 16.4, 616, 'c'], [149.4, 616, 'c'], [149.4, 632, 'c'], [B.legC(632) - 16.4, 632, 'c']];
+  const belly = g.c2 === g.c ? '#ffffff' : g.c2;
+  return g.fab([Z.path(T.pants({ wY: 262, hem: 630, fit: 'straight', hw: 16, e: 3.6 }))]) + g.fab([...T.sleeves(164, { e: 4.2 }), T.torso({ neck: 'round', n: 16, depth: 162, hem: 300, e: 4, loose: 0.6 })]) +
+    g.fab([...T.cuffs(164, 9, 5), Z.path(cuff), Z.path(Z.flip(cuff))], { noPat: true }) + `<ellipse cx="150" cy="252" rx="21" ry="30" fill="${belly}" opacity=".9"/>` + g.fab([HOOD_RIM]) + Z.line('M150,176 L150,330', '#c7cbd6', 1.6);
+};
+const earPair = d => d + Z.flipD(d);
+add('pjs', [
+  { id: 'pjset', name: 'Button pajamas', c: '#c9b3ff', p: 'stars', pc: '#ffffff', draw: g => g.fab([pjPants()]) + bothD(pipe(g, 'M118,636 L149,636')) + pjShirt(g) + pipe(g, 'M150,186 L150,317') + T.buttons(150, [204, 232, 260, 288], '#ffffff', 2.2) + g.fab(pjPocket()) + pipe(g, 'M160,229 L178,229', 1.6) },
+  { id: 'pjshorts', name: 'Shorty pajamas', c: '#ff8cc6', p: 'hearts', pc: '#ffffff', draw: g => g.fab([Z.path(T.pants({ hem: 370, fit: 'straight', hw: 25, e: 3 }))]) + bothD(pipe(g, 'M104,367 L149,367')) + g.fab([...T.sleeves(46, { e: 3.4 }), T.torso({ neck: 'round', n: 15, depth: 168, hem: 300, e: 3.4, loose: 0.7 })]) + pipe(g, 'M138,161 Q150,174 162,161') + T.bow(150, 174, 4, '#ffffff') },
+  { id: 'satin', name: 'Satin set', c: '#f3dcc6', pc: '#ffffff', draw: g => { const lc = g.c2 === g.c ? '#ffffff' : g.c2; return g.fab([Z.path(T.pants({ hem: 368, fit: 'straight', hw: 25, e: 3 }))]) + bothD(lace(104, 149, 368, lc)) + g.fab([T.torso({ top: 'strapless', ty: 205, sweet: true, hem: 290, e: 2.6 })]) + Z.line('M122,204 L127,158 M178,204 L173,158', Z.outline(g.c), 3) + Z.line('M122,204 L127,158 M178,204 L173,158', g.c, 1.6) + lace(112, 188, 206, lc) + '<path d="M128,226 Q134,262 130,286" stroke="#fff" stroke-width="4" fill="none" opacity=".3" stroke-linecap="round"/>'; } },
+  { id: 'flannel', name: 'Flannel pajamas', c: '#e3263b', p: 'plaid', pc: '#1f2e63', draw: g => g.fab([pjPants(640, 18.5)]) + pjShirt(g) + g.det('M150,186 L150,317', 1.2) + T.buttons(150, [204, 232, 260, 288], '#ffffff', 2.2) + g.fab(pjPocket()) },
+  { id: 'nightgown', name: 'Nightgown', c: '#ffffff', p: 'minidots', pc: '#ff8cc6', draw: g => g.fab([T.skirt({ wY: 230, hem: 612, hw: 76, kind: 'full', pow: 1.3, hemType: 'scallop', amp: 4, e: 3 })]) + T.folds(236, 612, 30, 76, 3, Z.detail(g.c)) + g.fab([...T.sleeves(54, { e: 3, puff: 8 }), T.torso({ neck: 'square', n: 20, depth: 192, hem: 236, e: 2.2 })]) + lace(131, 169, 192, g.c2 === g.c ? '#ff8cc6' : g.c2, 1.2) + T.bow(150, 234, 6, g.c2 === g.c ? '#ff8cc6' : g.c2) },
+  { id: 'sleepshirt', name: 'Sleep shirt', c: '#8fd3ff', pc: '#ffe14d', draw: g => { const c2 = g.c2 === g.c ? '#ffe14d' : g.c2; return g.fab([...T.sleeves(66, { e: 6 }), T.torso({ neck: 'round', n: 16, depth: 168, hem: 380, e: 7, loose: 1, curve: 6 })]) + g.det('M137,161 Q150,176 163,161', 1.1) + `<path d="M146,212 a20,20 0 1,0 20,26 a15,15 0 1,1 -20,-26Z" fill="${c2}" stroke="${Z.outline(c2)}" stroke-width="1"/><path d="${Z.star(170, 214, 5, 2.2)}" fill="${c2}"/><path d="${Z.star(130, 248, 4, 1.8)}" fill="${c2}"/><path d="${Z.star(174, 252, 3.4, 1.5)}" fill="${c2}"/>`; } },
+  { id: 'robe', name: 'Cosy robe', c: '#f6ecd9', pc: '#ff8cc6', draw: g => { g.op = 10; const s2 = g.c2 === g.c ? '#ff8cc6' : g.c2; return Z.solid([Z.path(T.skirt({ hem: 430, hw: 50 })), Z.path(T.torso({ top: 'strapless', ty: 205, sweet: true, hem: 270, e: 2 }))], s2, Z.outline(s2)) + g.fab([...T.sleeves(166, { e: 6, puff: 2 }), ...T.jacket({ hem: 476, e: 8, open: 10, vY: 236, loose: 1 })]) + g.fab(T.cuffs(166, 12, 6.5)) + g.fab(lapels(g, 236, 24, false)) + g.fab([T.band(260, 272, 20), Z.path([[136, 270, 'c'], [144, 270, 'c'], [140, 330, 'c'], [131, 328, 'c']]), Z.path([[140, 270, 'c'], [148, 272, 'c'], [156, 326, 'c'], [147, 330, 'c']])]); } },
+  { id: 'bunnyonesie', name: 'Bunny onesie', c: '#ffd1e6', pc: '#ffffff', vb: '16 -40 268 720', back: g => g.fab([HOOD], { noPat: true }) + earPair(`<path d="M126,44 C112,8 116,-32 128,-32 C140,-32 142,8 136,42Z" fill="${g.c}" stroke="${Z.outline(g.c)}" stroke-width="2"/><path d="M128,36 C120,10 122,-20 128,-20 C134,-20 135,10 132,36Z" fill="#ffb3d1"/>`), draw: onesie },
+  { id: 'kittyonesie', name: 'Kitty onesie', c: '#ffb38a', pc: '#ffffff', vb: '16 -10 268 690', back: g => Z.line('M180,330 C218,334 240,300 228,256 C224,242 234,232 242,242', Z.outline(g.c), 10) + Z.line('M180,330 C218,334 240,300 228,256 C224,242 234,232 242,242', g.c, 7) + g.fab([HOOD], { noPat: true }) + earPair(`<path d="M106,66 L100,16 L140,40Z" fill="${g.c}" stroke="${Z.outline(g.c)}" stroke-width="2" stroke-linejoin="round"/><path d="M110,54 L107,30 L128,42Z" fill="#ffb3d1"/>`), draw: onesie },
+  { id: 'unicornonesie', name: 'Unicorn onesie', c: '#ffffff', pc: '#ffd1e6', vb: '16 -30 268 710', back: g => g.fab([HOOD], { noPat: true }) + ['#ff8cc6', '#c9b3ff', '#8fd3ff', '#9ff0d8', '#fff27a'].map((col, i) => `<circle cx="${[198, 207, 212, 211, 205][i]}" cy="${48 + i * 24}" r="11" fill="${col}" stroke="${Z.outline(col)}" stroke-width="1.4"/>`).join('') + earPair(`<path d="M110,60 L104,30 L128,44Z" fill="${g.c}" stroke="${Z.outline(g.c)}" stroke-width="2" stroke-linejoin="round"/><path d="M112,52 L109,36 L122,45Z" fill="#ffb3d1"/>`) + '<path d="M143,38 L150,-16 L157,38Z" fill="#ffd23f" stroke="#b8860b" stroke-width="1.8" stroke-linejoin="round"/>' + Z.line('M145,26 L155,22 M146,12 L154,8 M147,0 L153,-3', '#b8860b', 1.2), draw: onesie }
+]);
+
+/* ---- mermaid tails: they replace the legs and feet ---- */
+const tailBody = (o = {}) => { const e = 2, wY = 262, nar = o.narrow || 23.5; return Z.mirror([[150, wY], [L(B.tHW(wY) + e), wY, 'c'], [L(B.tHW(290) + e + 1), 290], [L(45.5), 322], [L(44), 360], [L(40.5), 410], [L(35.5), 460], [L(32.5), 510], [L(29), 560], [L(25.5), 600], [L(nar), 624], [L(nar - 6), 636], [150, 640]]); };
+const FINS = {
+  classic: [[150, 612], [L(18), 616], [L(28), 640], [L(46), 674], [L(62), 706, 'c'], [L(46), 703], [L(32), 708], [L(18), 699], [150, 688, 'c']],
+  flowy: [[150, 612], [L(18), 616], [L(32), 642], [L(58), 680], [L(82), 714, 'c'], [L(64), 707], [L(50), 716], [L(34), 707], [L(18), 714], [150, 697, 'c']],
+  split: [[150, 612], [L(18), 616], [L(30), 640], [L(56), 662], [L(78), 670, 'c'], [L(60), 688], [L(38), 700], [L(16), 702], [150, 690, 'c']],
+  ruffle: [[150, 612], [L(18), 616], [L(30), 640], [L(48), 672], [L(64), 704, 'c'], [L(56), 700], [L(52), 710, 'c'], [L(44), 702], [L(38), 712, 'c'], [L(30), 702], [L(22), 710, 'c'], [L(14), 700], [150, 692, 'c']]
+};
+const finRays = (k, c) => bothD(Z.line(FINS[k].slice(3, -1).filter((p, i) => i % 2 === 0).map(p => `M${L(9)},632 L${(p[0] + (150 - p[0]) * 0.1).toFixed(1)},${(p[1] - 5).toFixed(1)}`).join(''), c, 1.1, 'opacity=".7"'));
+const tail = (g, fin, o = {}) => {
+  const fc = o.finColor || Z.shade(g.c, 0.18), body = Z.path(tailBody(o));
+  let m = g.fab([Z.path(Z.mirror(FINS[fin]))], { color: fc, noPat: true }) + finRays(fin, Z.detail(fc)) + g.fab([body]);
+  if (o.ombre) m += `<defs><linearGradient id="${g.id}-om" gradientUnits="userSpaceOnUse" x1="0" y1="330" x2="0" y2="640"><stop offset="0" stop-color="${g.c2}" stop-opacity="0"/><stop offset="1" stop-color="${g.c2}" stop-opacity=".95"/></linearGradient></defs><path d="${body}" fill="url(#${g.id}-om)"/>`;
+  return m + '<path d="M134,300 Q127,450 139,610" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".2"/>';
+};
+const kneeFin = c => bothD(`<path d="M${L(37)},430 C${L(54)},436 ${L(64)},462 ${L(58)},488 C${L(50)},474 ${L(42)},468 ${L(35)},466Z" fill="${c}" opacity=".92" stroke="${Z.outline(c)}" stroke-width="1.4"/>` + Z.line(`M${L(38)},440 L${L(56)},470 M${L(37)},452 L${L(52)},478`, Z.outline(c), 0.9, 'opacity=".6"'));
+const shellBelt = () => [[118, 273, '#ffb3d1', -22], [134, 279, '#ffffff', -9], [150, 281, '#ff8cc6', 0], [166, 279, '#ffffff', 9], [182, 273, '#ffb3d1', 22]].map(([x, y, c, r]) => T.shell(x, y, 7.5, c, r)).join('') + T.pearls([[126, 282], [142, 286], [158, 286], [174, 282]], 2.6);
+add('tail', [
+  { id: 'emerald', name: 'Emerald tail', c: '#0f9d6e', p: 'scales', pc: '#5fe0a8', draw: g => tail(g, 'classic') },
+  { id: 'flowytail', name: 'Flowing fin', c: '#0b6e4f', p: 'scales', pc: '#3fd69a', draw: g => tail(g, 'flowy', { finColor: Z.shade(g.c, 0.35) }) },
+  { id: 'glittertail', name: 'Glitter tail', c: '#0f9d6e', p: 'sparkle', pc: '#c9f0a0', draw: g => tail(g, 'ruffle') },
+  { id: 'ombretail', name: 'Ombré tail', c: '#0f9d6e', p: 'scales', pc: '#13a8a8', draw: g => tail(g, 'classic', { ombre: true, finColor: Z.shade(g.c2, 0.2) }) },
+  { id: 'shelltail', name: 'Shell belt tail', c: '#0f9d6e', p: 'scales', pc: '#9ff0d8', draw: g => tail(g, 'classic') + shellBelt() },
+  { id: 'tropical', name: 'Frilly fins', c: '#0f9d6e', p: 'scales', pc: '#ffe14d', draw: g => { const c2 = g.c2 === g.c ? '#ffe14d' : g.c2; return kneeFin(c2) + tail(g, 'split', { finColor: Z.mix(g.c, c2, 0.55) }); } },
+  { id: 'starrytail', name: 'Starry tail', c: '#1f2e63', p: 'stars', pc: '#ffe14d', draw: g => tail(g, 'flowy', { finColor: '#8a4fff' }) },
+  { id: 'rainbowtail', name: 'Rainbow tail', c: '#ffffff', p: 'rainbow', draw: g => tail(g, 'ruffle', { finColor: '#c9b3ff' }) }
+]);
+more('top', [
+  { id: 'seashells', name: 'Seashell top', group: 'Mermaid tops', mermaid: true, c: '#ffd1e6', draw: g => g.fab([T.torso({ top: 'strapless', ty: 201, hem: 226, e: 1.6 })]) + Z.line('M128,204 L140,152 M172,204 L160,152', Z.outline(g.c), 2.4) + Z.line('M128,204 L140,152 M172,204 L160,152', g.c, 1.2) + T.shell(133, 212, 14, Z.shade(g.c, -0.12), -10) + T.shell(167, 212, 14, Z.shade(g.c, -0.12), 10) + T.pearls([[150, 214]], 3) },
+  { id: 'scaletop', name: 'Scale bandeau', group: 'Mermaid tops', mermaid: true, c: '#0f9d6e', p: 'scales', pc: '#5fe0a8', draw: g => g.fab([T.torso({ top: 'strapless', ty: 202, sweet: true, hem: 238, e: 1.4 })]) + T.pearls([[116, 205], [124, 202], [132, 200], [140, 203], [146, 207], [154, 207], [160, 203], [168, 200], [176, 202], [184, 205]], 2.2) },
+  { id: 'starfishtop', name: 'Starfish top', group: 'Mermaid tops', mermaid: true, c: '#ff8a1f', draw: g => g.fab([T.torso({ top: 'strapless', ty: 202, hem: 226, e: 1.6 })], { color: Z.shade(g.c, 0.45) }) + bothD(`<path d="${Z.star(134, 213, 15, 7)}" fill="${g.c}" stroke="${Z.outline(g.c)}" stroke-width="1.4" stroke-linejoin="round"/><g fill="${Z.shade(g.c, 0.5)}"><circle cx="134" cy="213" r="1.6"/><circle cx="134" cy="205" r="1"/><circle cx="141" cy="211" r="1"/><circle cx="127" cy="211" r="1"/></g>`) },
+  { id: 'pearltop', name: 'Pearl top', group: 'Mermaid tops', mermaid: true, c: '#f6ecd9', draw: g => { let m = g.fab([T.torso({ top: 'halter', depth: 150, hem: 232, e: 1.6 })]); [0, 1].forEach(k => { const pts = []; for (let i = 0; i <= 14; i++) { const t = i / 14; pts.push([Z.lerp(118 - k * 4, 182 + k * 4, t), 234 + k * 9 + Math.sin(t * Math.PI) * (10 + k * 8)]); } m += T.pearls(pts, 2.2); }); return m; } }
 ]);
 })();

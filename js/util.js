@@ -84,7 +84,7 @@ Z.line = (d, c, w = 1.2, extra = '') => `<path d="${d}" fill="none" stroke="${c}
 Z.COLORS = [
   ['#ffffff', 'White'], ['#f6ecd9', 'Cream'], ['#ffd1e6', 'Baby pink'], ['#ff8cc6', 'Pink'], ['#ff3d9a', 'Hot pink'],
   ['#d6247a', 'Raspberry'], ['#e3263b', 'Red'], ['#ff6f61', 'Coral'], ['#ffb38a', 'Peach'], ['#ff8a1f', 'Orange'],
-  ['#e8b923', 'Mustard'], ['#fff27a', 'Lemon'], ['#c9f0a0', 'Lime'], ['#2fbf71', 'Green'], ['#7d8b3a', 'Olive'],
+  ['#e8b923', 'Mustard'], ['#fff27a', 'Lemon'], ['#c9f0a0', 'Lime'], ['#2fbf71', 'Green'], ['#0f9d6e', 'Emerald'], ['#0b6e4f', 'Deep emerald'], ['#7d8b3a', 'Olive'],
   ['#9ff0d8', 'Mint'], ['#13a8a8', 'Teal'], ['#8fd3ff', 'Sky'], ['#2f6fe0', 'Blue'], ['#1f2e63', 'Navy'],
   ['#c9b3ff', 'Lavender'], ['#8a4fff', 'Violet'], ['#6d2d6b', 'Plum'], ['#8a5a3b', 'Brown'], ['#d9b48f', 'Tan'],
   ['#a9a6b2', 'Grey'], ['#4a4652', 'Charcoal'], ['#22202a', 'Black'], ['#e0b84f', 'Gold'], ['#c7cbd6', 'Silver'],
@@ -131,6 +131,7 @@ Z.PATTERNS = [
   { id: 'leopard', name: 'Leopard', make: (id, c) => P(id, 20, 20, `<g fill="none" stroke="${c}" stroke-width="1.5" stroke-linecap="round"><path d="M3,4 q3,-2 5,1 M4,9 q-1,2 1,3"/><path d="M13,12 q3,-2 5,1 M14,17 q-1,2 1,3"/><path d="M14,2 q2,1 1,4"/><path d="M4,15 q2,0 3,3"/></g><g fill="${c}" opacity=".45"><circle cx="6" cy="7" r="1.6"/><circle cx="16" cy="15" r="1.6"/></g>`) },
   { id: 'zigzag', name: 'Zigzag', make: (id, c) => P(id, 12, 10, `<path d="M0,6 L3,2 L6,6 L9,2 L12,6" fill="none" stroke="${c}" stroke-width="1.8"/>`) },
   { id: 'sparkle', name: 'Glitter', make: (id, c) => P(id, 16, 16, `<g fill="${c}"><path d="M4,1 L5,4 L8,5 L5,6 L4,9 L3,6 L0,5 L3,4Z"/><circle cx="12" cy="4" r=".9"/><circle cx="10" cy="12" r="1.2"/><path d="M13.5,9 L14,11 L16,11.5 L14,12 L13.5,14 L13,12 L11,11.5 L13,11Z" opacity=".8"/><circle cx="3" cy="13" r=".7"/></g>`) },
+  { id: 'scales', name: 'Scales', make: (id, c) => P(id, 12, 10, `<path d="M0,10 a6,6 0 0,1 12,0 M-6,5 a6,6 0 0,1 12,0 M6,5 a6,6 0 0,1 12,0" fill="none" stroke="${c}" stroke-width="1.2"/>`) },
   { id: 'denim', name: 'Denim', make: (id, c) => P(id, 6, 6, `<path d="M0,6 L6,0 M-1,1 L1,-1 M5,7 L7,5" stroke="${c}" stroke-width=".9" opacity=".55"/>`) },
   { id: 'knit', name: 'Knit', make: (id, c) => P(id, 8, 8, `<path d="M0,1 L4,5 L8,1 M0,5 L4,9 L8,5" fill="none" stroke="${c}" stroke-width="1" opacity=".7"/>`) },
   { id: 'rainbow', name: 'Rainbow', make: id => P(id, 10, 42, ['#ff5a7a', '#ff9a3d', '#ffe14d', '#5fd68a', '#4fa8ff', '#9a7aff'].map((c, i) => `<rect y="${i * 7}" width="10" height="7" fill="${c}" opacity=".85"/>`).join('')) },

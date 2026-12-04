@@ -28,6 +28,7 @@ const hist = [], fut = [];
 const cur = () => state.dolls[state.cur];
 const fixLook = lk => {
   lk.slots = Object.assign(slots(), lk.slots || {});
+  if (lk.slots.extra.id && Z.ITEM_BY.wings[lk.slots.extra.id]) { lk.slots.wings = Object.assign({}, lk.slots.extra); lk.slots.extra = { id: null }; }
   lk.hair = Object.assign({ style: 'long', color: '#3d2418', acc: '#ff5aa8' }, lk.hair || {});
   lk.face = Object.assign({ expr: 'smile', lip: '#d0516d', shadow: null, blush: '#ff7aa8', freckles: false, mole: false }, lk.face || {});
   /* a skin colour from an older save that is no longer offered becomes the closest one on the list */
@@ -78,7 +79,7 @@ const tools = () => { $('undo').disabled = !hist.length; $('redo').disabled = !f
 const drawAll = () => { drawDoll(); drawDolls(); drawTabs(); drawPane(); tools(); };
 
 /* sparkle burst where something changed */
-const AT = { top: 220, bottom: 380, dress: 320, outer: 240, shoes: 670, legwear: 520, hat: 40, glasses: 100, earrings: 120, necklace: 165, bag: 390, extra: 600, hair: 80, face: 110, skin: 300, scene: 300 };
+const AT = { wings: 220, pjs: 300, tail: 500, top: 220, bottom: 380, dress: 320, outer: 240, shoes: 670, legwear: 520, hat: 40, glasses: 100, earrings: 120, necklace: 165, bag: 390, extra: 600, hair: 80, face: 110, skin: 300, scene: 300 };
 const sparkle = (y = 300) => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const r = Z.rng(Date.now() % 100000);
@@ -94,12 +95,16 @@ const sparkle = (y = 300) => {
 const TABS = [
   { id: 'doll', label: 'Doll' }, { id: 'hair', label: 'Hair' }, { id: 'face', label: 'Face' },
   { id: 'dress', label: 'Dresses', slot: 'dress' }, { id: 'top', label: 'Tops', slot: 'top' }, { id: 'bottom', label: 'Bottoms', slot: 'bottom' },
+  { id: 'mermaid', label: 'Mermaid', panels: [{ slot: 'tail', head: 'Tails', title: 'Tail colour' }, { slot: 'top', head: 'Mermaid tops', title: 'Top colour', filter: it => it.mermaid }] },
+  { id: 'pjs', label: 'Pajamas', slot: 'pjs' },
   { id: 'outer', label: 'Jackets', slot: 'outer' }, { id: 'shoes', label: 'Shoes', slot: 'shoes' }, { id: 'legwear', label: 'Socks', slot: 'legwear' },
-  { id: 'hat', label: 'Hats', slot: 'hat' }, { id: 'jewelry', label: 'Jewelry', slots: ['earrings', 'necklace'] }, { id: 'glasses', label: 'Glasses', slot: 'glasses' },
-  { id: 'bag', label: 'Bags', slot: 'bag' }, { id: 'extra', label: 'Extras', slot: 'extra' }, { id: 'scene', label: 'Scenes' }
+  { id: 'hat', label: 'Hats', slot: 'hat' },
+  { id: 'jewelry', label: 'Jewelry', panels: [{ slot: 'earrings', head: 'Earrings', title: 'Earring colour' }, { slot: 'necklace', head: 'Necklaces', title: 'Necklace colour' }] },
+  { id: 'glasses', label: 'Glasses', slot: 'glasses' }, { id: 'bag', label: 'Bags', slot: 'bag' },
+  { id: 'wings', label: 'Wings', slot: 'wings' }, { id: 'extra', label: 'Pets', slot: 'extra' }, { id: 'scene', label: 'Scenes' }
 ];
-const ICON_ITEM = { dress: 'ballgown', top: 'tee', bottom: 'jeans', outer: 'blazer', shoes: 'pumps', legwear: 'stripes', hat: 'sunhat', glasses: 'heart', bag: 'handbag', extra: 'fairywings', jewelry: 'hoops' };
-const ICON_VB = { dress: '30 130 240 570', top: '64 140 172 180', bottom: '60 255 180 420', outer: '46 140 208 220', shoes: '112 600 56 104', legwear: '96 380 108 320', hat: '70 10 160 92', glasses: '112 82 76 38', bag: '50 350 70 90', extra: '20 110 260 230', jewelry: '90 92 46 56' };
+const ICON_ITEM = { dress: 'ballgown', top: 'tee', bottom: 'jeans', mermaid: 'emerald', pjs: 'pjset', outer: 'blazer', shoes: 'pumps', legwear: 'stripes', hat: 'sunhat', glasses: 'heart', bag: 'handbag', wings: 'fairywings', extra: 'puppy', jewelry: 'hoops' };
+const ICON_VB = { dress: '30 130 240 570', top: '64 140 172 180', bottom: '60 255 180 420', mermaid: '60 250 180 470', pjs: '40 130 220 520', outer: '46 140 208 220', shoes: '112 600 56 104', legwear: '96 380 108 320', hat: '70 10 160 92', glasses: '112 82 76 38', bag: '50 350 70 90', wings: '20 110 260 230', extra: '8 576 80 130', jewelry: '90 92 46 56' };
 let tabIcons = null;
 const drawTabs = () => {
   if (!tabIcons) {
@@ -111,7 +116,7 @@ const drawTabs = () => {
       else if (t.id === 'hair') { const lk = clone(base); lk.hair = { style: 'pony', color: '#e7c068', acc: '#ff5aa8' }; inner = Z.drawHairBack(lk, 'ti-h') + Z.drawHairFront(lk, 'ti-h2'); vb = '78 6 160 170'; }
       else if (t.id === 'face') { inner = Z.B.drawHead(base); vb = '116 80 68 62'; }
       else if (t.id === 'scene') { inner = Z.scene('beach', 'ti-s'); vb = '0 0 600 720'; }
-      else { const slot = t.slot || 'earrings'; inner = Z.thumb(base, slot, ICON_ITEM[t.id], 'ti-' + t.id).replace(Z.ghost(), ''); vb = ICON_VB[t.id]; }
+      else { const slot = t.slot || t.panels[0].slot; inner = Z.thumb(base, slot, ICON_ITEM[t.id], 'ti-' + t.id).replace(Z.ghost(), ''); vb = ICON_VB[t.id]; }
       tabIcons[t.id] = `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid ${t.id === 'scene' ? 'slice' : 'meet'}" aria-hidden="true">${inner}</svg>`;
     });
   }
@@ -124,14 +129,17 @@ const swatches = (act, list, value, o = {}) => `<div class="row${o.wrap ? ' wrap
   list.map(([hex, name]) => `<button class="sw" style="--c:${hex}" data-act="${act}" data-v="${hex}" aria-pressed="${(value || '').toLowerCase() === hex}" aria-label="${esc(name)}" title="${esc(name)}"></button>`).join('') + '</div>';
 const sec = (title, body, o = {}) => `<div class="sec${o.sticky ? ' sticky' : ''}">${title ? `<h3>${title}${o.small ? `<small>${o.small}</small>` : ''}</h3>` : ''}${body}</div>`;
 const NONE_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="none" stroke="#e5307f" stroke-width="3"/><path d="M9.5 30.5l21-21" stroke="#e5307f" stroke-width="3"/></svg>';
-const itemGrid = (lk, slot) => {
-  const sel = lk.slots[slot].id;
-  const vb = Z.VB[slot];
-  const tiles = (Z.ITEMS[slot] || []).map(it => {
-    const id = nid('t');
-    return `<button class="tile" data-act="item" data-slot="${slot}" data-v="${it.id}" aria-pressed="${sel === it.id}"><svg viewBox="${it.vb || ITEM_VB[it.id] || vb}" aria-hidden="true">${Z.thumb(lk, slot, it.id, id)}</svg><span>${esc(it.name)}</span></button>`;
-  }).join('');
-  return `<div class="grid">${`<button class="tile none" data-act="item" data-slot="${slot}" data-v="" aria-pressed="${!sel}">${NONE_SVG}<span>None</span></button>`}${tiles}</div>`;
+const GROUP_ORDER = ['Skirts', 'Shorts', 'Trousers', 'Mermaid tops'];
+const itemGrid = (lk, slot, filter) => {
+  const sel = lk.slots[slot].id, vb = Z.VB[slot];
+  const items = (Z.ITEMS[slot] || []).filter(it => !filter || filter(it));
+  const tile = it => `<button class="tile" data-act="item" data-slot="${slot}" data-v="${it.id}" aria-pressed="${sel === it.id}"><svg viewBox="${it.vb || ITEM_VB[it.id] || vb}" aria-hidden="true">${Z.thumb(lk, slot, it.id, nid('t'))}</svg><span>${esc(it.name)}</span></button>`;
+  const groups = [];
+  items.forEach(it => { const name = filter ? '' : it.group || ''; let gr = groups.find(x => x.name === name); if (!gr) groups.push(gr = { name, list: [] }); gr.list.push(it); });
+  const rank = n => n ? (GROUP_ORDER.indexOf(n) + 1 || 50) : 0;
+  groups.sort((a, b) => rank(a.name) - rank(b.name));
+  const none = `<button class="tile none" data-act="item" data-slot="${slot}" data-v="" aria-pressed="${!sel}">${NONE_SVG}<span>None</span></button>`;
+  return groups.map((gr, i) => `${gr.name ? `<h3 class="gh">${esc(gr.name)}</h3>` : ''}<div class="grid">${i === 0 ? none : ''}${gr.list.map(tile).join('')}</div>`).join('');
 };
 const ITEM_VB = {
   umbrella: '20 290 130 410', balloon: '0 120 120 300', crossbody: '60 150 150 200', backpack: '60 150 180 200', icecream: '40 280 90 120', wand: '40 260 90 130', phone: '50 330 70 80', bouquet: '40 300 90 150', clutch: '40 330 90 80',
@@ -151,12 +159,19 @@ const slotPanel = (lk, slot, o = {}) => {
   const it = Z.ITEM_BY[slot][lk.slots[slot].id];
   const { c, pc } = paint(lk, slot);
   let h = sec(o.title || 'Colour', swatches('color', Z.COLORS, it ? c : lk.slots[slot].c, { label: 'Colour' }), { sticky: !o.title, small: it ? esc(it.name) : 'pick a style' });
-  h += sec(o.title ? '' : 'Styles', itemGrid(lk, slot));
+  const grouped = !o.filter && (Z.ITEMS[slot] || []).every(i => i.group);
+  h += sec(o.title || grouped ? '' : 'Styles', itemGrid(lk, slot, o.filter));
   if (it && !NOPAT.has(slot)) {
     h += sec('Print', patternTiles(lk, slot));
     h += sec('Print & trim colour', swatches('pcolor', Z.COLORS, pc, { wrap: true, label: 'Print colour' }));
   }
   return h.replace(/data-act="(color|pcolor)"/g, `data-act="$1" data-slot="${slot}"`);
+};
+const NOTES = {
+  dress: 'Picking a dress swaps out tops, bottoms, pajamas and mermaid tails.',
+  pjs: 'Pajamas swap out dresses, tops, bottoms and tails. Find a sleep cap in Hats and a sleep mask in Glasses.',
+  top: 'Picking a top swaps out dresses and pajamas. Seashell and scale tops are at the end.',
+  bottom: 'Picking a bottom swaps out dresses, pajamas and mermaid tails.'
 };
 const EXPR = [['smile', 'Smile'], ['grin', 'Big smile'], ['happy', 'Giggle'], ['wink', 'Wink'], ['pout', 'Pout'], ['wow', 'Wow'], ['calm', 'Calm']];
 
@@ -183,18 +198,19 @@ const drawPane = () => {
     h += sec('Little details', `<div class="row wrap"><button class="chip" data-act="face.freckles" aria-pressed="${!!lk.face.freckles}">Freckles</button><button class="chip" data-act="face.mole" aria-pressed="${!!lk.face.mole}">Beauty mark</button></div>`);
   } else if (t.id === 'scene') {
     h += sec('Backdrops', `<div class="grid wide">${Z.SCENES.map(s => `<button class="tile backdrop" data-act="scene" data-v="${s.id}" aria-pressed="${lk.scene === s.id}"><svg viewBox="0 0 600 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${Z.scene(s.id, nid('s'))}</svg><span>${esc(s.name)}</span></button>`).join('')}</div>`);
-  } else if (t.slots) {
-    h += sec('Earrings', '') + slotPanel(lk, 'earrings', { title: 'Earring colour' });
-    h += sec('Necklaces', '') + slotPanel(lk, 'necklace', { title: 'Necklace colour' });
+  } else if (t.panels) {
+    t.panels.forEach(pn => { h += sec(pn.head, '') + slotPanel(lk, pn.slot, { title: pn.title, filter: pn.filter }); });
+    if (t.id === 'mermaid') h += `<p class="note">A tail swaps out bottoms, dresses and pajamas, and hides shoes and socks. Try the Under the sea backdrop, the shell crown in Hats and the frilly wings in Wings.</p>`;
   } else {
     h += slotPanel(lk, t.slot);
-    if (t.slot === 'dress' || t.slot === 'top' || t.slot === 'bottom') h += `<p class="note">${t.slot === 'dress' ? 'Picking a dress swaps out the top and bottom.' : 'Picking a top or bottom swaps out the dress.'}</p>`;
+    if (NOTES[t.slot]) h += `<p class="note">${NOTES[t.slot]}</p>`;
   }
   p.innerHTML = h;
   p.scrollTop = keep;
 };
 
 /* ---- actions ---- */
+const CLEARS = { dress: ['top', 'bottom', 'pjs', 'tail'], pjs: ['top', 'bottom', 'dress', 'tail'], top: ['dress', 'pjs'], bottom: ['dress', 'pjs', 'tail'], tail: ['bottom', 'dress', 'pjs'] };
 const setPath = (lk, path, v) => { const k = path.split('.'); let o = lk; while (k.length > 1) o = o[k.shift()]; o[k[0]] = v; };
 const act = (a, el) => {
   const v = el.dataset.v, slot = el.dataset.slot;
@@ -202,8 +218,7 @@ const act = (a, el) => {
     case 'item': change(lk => {
       const s = lk.slots[slot];
       s.id = v ? (s.id === v ? null : v) : null;
-      if (s.id && slot === 'dress') { lk.slots.top.id = null; lk.slots.bottom.id = null; }
-      if (s.id && (slot === 'top' || slot === 'bottom')) lk.slots.dress.id = null;
+      if (s.id) (CLEARS[slot] || []).forEach(k => { lk.slots[k].id = null; });
     }, { at: AT[slot] }); break;
     case 'color': change(lk => { const s = lk.slots[slot]; const it = Z.ITEM_BY[slot][s.id]; if (it && !s.c) { const pt = Z.slotPaint(lk, slot, it); s.p = pt.p; s.pc = pt.pc; } s.c = v; }, { at: AT[slot] }); break;
     case 'pat': change(lk => { const s = lk.slots[slot]; const it = Z.ITEM_BY[slot][s.id]; if (it) { const pt = Z.slotPaint(lk, slot, it); s.c = pt.c; s.pc = pt.pc; } s.p = v; }, { at: AT[slot] }); break;
@@ -243,8 +258,12 @@ const surpriseOutfit = lk => {
     if (Math.random() < 0.5) s[slot].c = col();
     if (!NOPAT.has(slot) && Math.random() < 0.22) { s[slot].c = s[slot].c || it.c; s[slot].p = pick(Z.PATTERNS.slice(1)).id; s[slot].pc = col(); }
   };
-  if (Math.random() < 0.45) put('dress'); else { put('top'); put('bottom'); }
-  put('shoes'); put('outer', 0.28); put('legwear', 0.28); put('hat', 0.32); put('earrings', 0.7); put('necklace', 0.4); put('glasses', 0.15); put('bag', 0.45); put('extra', 0.22);
+  const r = Math.random();
+  if (r < 0.1) { put('tail'); s.top = { id: pick(Z.ITEMS.top.filter(i => i.mermaid)).id }; }
+  else if (r < 0.18) put('pjs');
+  else if (r < 0.55) put('dress');
+  else { put('top'); put('bottom'); }
+  put('shoes'); put('outer', 0.25); put('legwear', 0.25); put('hat', 0.32); put('earrings', 0.7); put('necklace', 0.4); put('glasses', 0.12); put('bag', 0.4); put('wings', 0.18); put('extra', 0.15);
   lk.slots = s;
   if (Math.random() < 0.5) lk.hair.style = pick(Z.HAIR).id;
   if (Math.random() < 0.25) lk.hair.color = pick(Z.HAIRC)[0];
@@ -319,7 +338,7 @@ const init = () => {
     if (a === 'close') closeModal();
     if (a === 'savelook') { state.looks.unshift({ look: clone(cur()), t: Date.now() }); state.looks = state.looks.slice(0, 40); save(); drawLooks(); }
     if (a === 'dellook') { state.looks.splice(v, 1); save(); drawLooks(); }
-    if (a === 'wear' && state.looks[v]) { const L = clone(state.looks[v].look); change(lk => { lk.slots = L.slots; lk.hair = L.hair; lk.face = L.face; lk.scene = L.scene; }, { dolls: true, at: 300 }); closeModal(); }
+    if (a === 'wear' && state.looks[v]) { const L = clone(state.looks[v].look); change(lk => { lk.slots = L.slots; lk.hair = L.hair; lk.face = L.face; lk.scene = L.scene; fixLook(lk); }, { dolls: true, at: 300 }); closeModal(); }
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && $('app').classList.contains('showing')) $('app').classList.remove('showing');

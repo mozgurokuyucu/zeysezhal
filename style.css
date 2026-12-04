@@ -145,6 +145,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--sun); outli
 .sec { padding-top: 10px; }
 .sec.sticky { position: sticky; top: 0; z-index: 1; background: var(--panel); padding-bottom: 6px; box-shadow: 0 6px 6px -6px #3a143022; }
 .sec h3 { margin: 0 0 6px; font-size: 14px; font-weight: 900; color: var(--ink); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.sec .gh { margin: 16px 0 6px; }
 .sec h3 small { font-size: 13px; font-weight: 700; color: var(--soft); }
 .row { display: flex; gap: 8px; overflow-x: auto; padding: 3px 2px 6px; scrollbar-width: thin; }
 .row.wrap { flex-wrap: wrap; overflow: visible; }

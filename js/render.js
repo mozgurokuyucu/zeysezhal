@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 const Z = window.Z, B = Z.B;
-Z.SLOTS = ['top', 'bottom', 'dress', 'outer', 'shoes', 'legwear', 'hat', 'glasses', 'earrings', 'necklace', 'bag', 'extra'];
+Z.SLOTS = ['top', 'bottom', 'dress', 'pjs', 'tail', 'outer', 'shoes', 'legwear', 'hat', 'glasses', 'earrings', 'necklace', 'bag', 'wings', 'extra'];
 Z.ITEM_BY = {};
 Z.SLOTS.forEach(s => { Z.ITEM_BY[s] = Object.fromEntries((Z.ITEMS[s] || []).map(i => [i.id, i])); });
 
@@ -41,16 +41,23 @@ Z.renderDoll = (lk, id = 'd', o = {}) => {
     if (d) defs.add(d);
     try { return it[fn](g) || ''; } catch (e) { console.warn('draw failed', slot, it.id, e); return ''; }
   };
-  const dress = has('dress'), bottom = dress ? null : has('bottom'), shoes = has('shoes');
+  /* a dress or pajama set is the whole outfit; a mermaid tail replaces bottoms, legwear and shoes */
+  const full = has('dress') ? 'dress' : has('pjs') ? 'pjs' : null, fullIt = full && has(full);
+  const tail = full ? null : has('tail'), bottom = full || tail ? null : has('bottom'), shoes = tail ? null : has('shoes');
   const shoesLate = shoes && shoes.tall && bottom && bottom.tuck;
   let m = o.noShadow ? '' : `<ellipse cx="150" cy="699" rx="58" ry="7" fill="#2a0f1f" opacity=".18"/>`;
-  m += part('extra', 'back') + part('hat', 'back') + part('bag', 'back') + part('outer', 'back') + (dress ? '' : part('top', 'back'));
+  m += part('wings', 'back') + part('extra', 'back') + part('hat', 'back') + part('bag', 'back') + part('outer', 'back') + (full ? part(full, 'back') : part('top', 'back'));
   m += Z.drawHairBack(lk, id);
   m += B.drawBody(lk) + B.underwear(lk);
-  m += part('legwear');
-  if (!shoesLate) m += part('shoes');
-  if (dress) { m += part('dress'); if (dress.armsOver) m += B.redrawArms(lk, id); }
-  else { m += part('bottom'); if (bottom && bottom.armsOver) m += B.redrawArms(lk, id); if (shoesLate) m += part('shoes'); m += part('top'); }
+  if (!tail) m += part('legwear');
+  if (shoes && !shoesLate) m += part('shoes');
+  if (full) { m += part(full); if (fullIt.armsOver) m += B.redrawArms(lk, id); }
+  else {
+    if (tail) m += part('tail');
+    else { m += part('bottom'); if (bottom && bottom.armsOver) m += B.redrawArms(lk, id); }
+    if (shoesLate) m += part('shoes');
+    m += part('top');
+  }
   m += part('necklace') + part('outer') + part('bag');
   const bag = has('bag');
   if (bag && bag.hand) m += B.redrawHand(lk, id);
@@ -69,7 +76,7 @@ Z.ghost = () => {
 Z.VB = {
   top: '62 134 176 200', bottom: '46 250 208 460', dress: '16 128 268 584', outer: '38 128 224 430', shoes: '94 560 112 152',
   legwear: '80 290 140 420', hat: '62 -28 176 140', glasses: '104 76 92 46', earrings: '90 84 120 74', necklace: '110 132 80 72',
-  bag: '20 290 132 196', extra: '0 120 300 600', hair: '36 -6 228 300', face: '114 78 72 66'
+  bag: '20 290 132 196', extra: '0 120 300 600', wings: '0 60 300 330', pjs: '16 128 268 584', tail: '40 250 220 470', hair: '36 -6 228 300', face: '114 78 72 66'
 };
 Z.thumb = (lk, slot, itemId, id) => {
   const it = Z.ITEM_BY[slot][itemId];
