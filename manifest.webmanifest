@@ -1,0 +1,13 @@
+{
+  "name": "zeysezhal",
+  "short_name": "zeysezhal",
+  "description": "A dress-up game with fashion dolls and a huge wardrobe.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e5307f",
+  "theme_color": "#e5307f",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
