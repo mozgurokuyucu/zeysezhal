@@ -41,6 +41,9 @@ window.ZI18N = { tr: { t: {
   /* mermaid */
   'Emerald tail': 'Zümrüt kuyruk', 'Flowing fin': 'Dalgalı yüzgeç', 'Frilly fin': 'Fırfırlı yüzgeç', 'Wide fin': 'Geniş yüzgeç',
   'Seashell top': 'Deniz kabuğu üst', 'Scale bandeau': 'Pullu straplez', 'Pearl top': 'İncili üst',
+  'Fan fin': 'Yelpaze yüzgeç', 'Butterfly fin': 'Kelebek yüzgeç', 'Swallow fin': 'Kırlangıç yüzgeç', 'Coral fin': 'Mercan yüzgeç', 'Veil tail': 'Tül kuyruk',
+  'Pattern': 'Desen', 'Scales': 'Pullu', 'Sparkle': 'Simli', 'Ombre': 'Renk geçişli', 'Stripes': 'Çizgili',
+  'Starfish bandeau': 'Deniz yıldızlı straplez', 'Seaweed wrap': 'Yosun sargı', 'Coral one-shoulder': 'Mercan tek omuz', 'Scale crop top': 'Pullu kısa üst',
   /* backdrops */
   'Boutique': 'Butik', 'Bedroom': 'Yatak odası', 'Beach': 'Plaj', 'City lights': 'Şehir ışıkları', 'Garden': 'Bahçe', 'Runway': 'Podyum',
   'Starry night': 'Yıldızlı gece', 'Winter': 'Kış', 'Party': 'Parti', 'Rooftop sunset': 'Çatıda gün batımı', 'Under the sea': 'Deniz altı',

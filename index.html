@@ -18,6 +18,8 @@
 .dollbox > img, .dollbox > svg, .stack > img, .stack > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .app.showing .dollbox { animation: sway 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
 .th { position: relative; overflow: hidden; border-radius: 10px; }
+.th { container-type: size; }
+.th > .fit { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 100%; height: 100%; width: min(100cqw, 100cqh * var(--r)); height: min(100cqh, 100cqw / var(--r)); }
 .th > img, .th > svg, .th > .stack { position: absolute; max-width: none; }
 .th img.g { opacity: .7; }
 .tile .th { width: 100%; height: 100%; }
@@ -71,6 +73,9 @@
 .btn.done { background: #2fb36d; box-shadow: 0 3px 0 #1f6b43; }
 .look .mk { position: absolute; top: 6px; left: 6px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--rasp); color: #fff; font-size: 22px; font-weight: 900; line-height: 1; box-shadow: 0 2px 0 #0002; }
 .look.fresh { border-color: #2fb36d; box-shadow: 0 0 0 3px #2fb36d55; }
+/* mermaid tail patterns: a chip with a small round sample */
+.chip.pat { display: inline-flex; align-items: center; gap: 7px; padding-left: 5px; }
+.chip.pat svg { width: 28px; height: 28px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1.5px #3a143026; }
 </style>
 </head>
 <body>
@@ -111,7 +116,7 @@
 <script src="js/scenes.js?v=4"></script>
 <script src="assets/manifest.js?v=1"></script>
 <script src="assets/face.js?v=1"></script>
-<script src="js/i18n.js?v=2"></script>
-<script src="js/hand.js?v=7"></script>
+<script src="js/i18n.js?v=3"></script>
+<script src="js/hand.js?v=8"></script>
 </body>
 </html>

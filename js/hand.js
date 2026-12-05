@@ -136,54 +136,147 @@ const fpLayers = (lk, L) => {
 };
 const MER_COLORS = [['#0f9d6e', 'Emerald'], ['#0b6e4f', 'Deep emerald'], ['#13a8a8', 'Teal'], ['#2f6fe0', 'Blue'], ['#8a4fff', 'Violet'], ['#ff3d9a', 'Hot pink'], ['#ff8cc6', 'Pink'], ['#e0b84f', 'Gold'], ['#ff6f61', 'Coral'], ['#c9b3ff', 'Lavender'], ['#22202a', 'Midnight'], ['#c7cbd6', 'Pearl']];
 
-/* ---- mermaid tails and tops, drawn in the pack's style over the doll (600 x 900 layout) ---- */
+/* ---- mermaid tails and tops, drawn in the pack's style over the doll (600 x 900 layout).
+   Fitted to the body pictures (all skins share one shape): chest x 245-355 at y 298-362, ribs x 257-342 at
+   y 362, waist x 260-339 at y 385, hips x 231-368 at y 480. Below y 423 the legs are cut away (LEG_CUT),
+   so a tail only has to cover the hips and can taper freely after that. ---- */
 const INK = '#2b1d1d';
-const TAIL = [[418, 75], [470, 78], [520, 71], [580, 58], [640, 46], [700, 36], [742, 28], [766, 24]];
+/* tail outline: [y, half width], a few pixels wider than the hips, then tapering to the fin */
+const TAIL = [[425, 60], [445, 66], [470, 70], [500, 71], [530, 68], [565, 61], [605, 52], [645, 44], [690, 36], [730, 28], [758, 22]];
+const FIN_Y = 772;
+const tailHW = y => {
+  if (y <= TAIL[0][0]) return TAIL[0][1];
+  for (let i = 1; i < TAIL.length; i++) if (y <= TAIL[i][0]) { const [y0, w0] = TAIL[i - 1], [y1, w1] = TAIL[i]; return w0 + (w1 - w0) * (y - y0) / (y1 - y0); }
+  return TAIL[TAIL.length - 1][1];
+};
+/* fins: the left half, from the top centre round to the bottom centre, relative to (300, FIN_Y); 'c' = sharp point */
 const FINS = {
-  classic: [[0, -8], [-30, -6], [-50, 20], [-78, 60], [-104, 112, 'c'], [-80, 104], [-56, 116], [-30, 104], [0, 92, 'c']],
-  flowy: [[0, -8], [-30, -6], [-56, 24], [-92, 66], [-128, 124, 'c'], [-100, 112], [-74, 128], [-46, 112], [-22, 124], [0, 106, 'c']],
-  ruffle: [[0, -8], [-30, -6], [-50, 20], [-76, 58], [-100, 108, 'c'], [-88, 102], [-82, 118, 'c'], [-68, 106], [-60, 122, 'c'], [-46, 108], [-36, 120, 'c'], [-22, 106], [0, 96, 'c']],
-  split: [[0, -8], [-30, -6], [-52, 16], [-92, 42], [-124, 52, 'c'], [-96, 76], [-62, 92], [-26, 96], [0, 86, 'c']]
+  classic: [[0, -10], [-24, -8], [-44, 16], [-72, 56], [-100, 104, 'c'], [-78, 98], [-54, 110], [-28, 98], [0, 88, 'c']],
+  flowy: [[0, -10], [-24, -8], [-50, 20], [-86, 62], [-120, 112, 'c'], [-96, 102], [-72, 116], [-46, 102], [-22, 114], [0, 98, 'c']],
+  ruffle: [[0, -10], [-24, -8], [-44, 16], [-70, 54], [-96, 102, 'c'], [-84, 96], [-78, 112, 'c'], [-64, 100], [-56, 116, 'c'], [-42, 102], [-32, 114, 'c'], [-18, 100], [0, 92, 'c']],
+  split: [[0, -10], [-24, -8], [-46, 12], [-86, 38], [-118, 48, 'c'], [-90, 72], [-58, 88], [-24, 92], [0, 82, 'c']],
+  fan: [[0, -10], [-22, -8], [-50, 12], [-84, 44], [-104, 80], [-100, 98, 'c'], [-88, 98], [-82, 112, 'c'], [-68, 106], [-60, 118, 'c'], [-46, 112], [-36, 122, 'c'], [-22, 114], [-12, 118, 'c'], [0, 110, 'c']],
+  butterfly: [[0, -10], [-22, -8], [-54, 2], [-96, 16], [-124, 42], [-122, 76], [-98, 92], [-64, 90], [-32, 78], [0, 62, 'c']],
+  ribbon: [[0, -10], [-18, -6], [-28, 22], [-40, 54], [-58, 82], [-84, 102], [-106, 112, 'c'], [-80, 100], [-58, 96], [-40, 98], [-22, 106], [-10, 114], [0, 102, 'c']],
+  coral: [[0, -10], [-22, -8], [-40, 12], [-60, 40], [-78, 62, 'c'], [-70, 72], [-94, 86, 'c'], [-78, 92], [-98, 112, 'c'], [-72, 106], [-66, 118, 'c'], [-50, 104], [-38, 116, 'c'], [-26, 100], [-12, 112, 'c'], [0, 98, 'c']]
 };
 const MERMAIDS = [
   { id: 'classic', name: 'Emerald tail', fin: 'classic' },
   { id: 'flowy', name: 'Flowing fin', fin: 'flowy' },
   { id: 'ruffle', name: 'Frilly fin', fin: 'ruffle' },
-  { id: 'split', name: 'Wide fin', fin: 'split', side: true }
+  { id: 'split', name: 'Wide fin', fin: 'split', side: true },
+  { id: 'fan', name: 'Fan fin', fin: 'fan' },
+  { id: 'butterfly', name: 'Butterfly fin', fin: 'butterfly' },
+  { id: 'ribbon', name: 'Swallow fin', fin: 'ribbon' },
+  { id: 'coral', name: 'Coral fin', fin: 'coral' },
+  { id: 'veil', name: 'Veil tail', fin: 'flowy', veil: true }
 ];
-const MER_TOPS = [{ id: 'shells', name: 'Seashell top' }, { id: 'scales', name: 'Scale bandeau' }, { id: 'pearls', name: 'Pearl top' }];
+const MER_PATTERNS = [{ id: 'scales', name: 'Scales' }, { id: 'sparkle', name: 'Sparkle' }, { id: 'ombre', name: 'Ombre' }, { id: 'stripes', name: 'Stripes' }];
+const MER_TOPS = [
+  { id: 'shells', name: 'Seashell top' }, { id: 'scales', name: 'Scale bandeau' }, { id: 'pearls', name: 'Pearl top' },
+  { id: 'star', name: 'Starfish bandeau' }, { id: 'wrap', name: 'Seaweed wrap' }, { id: 'coral', name: 'Coral one-shoulder' }, { id: 'crop', name: 'Scale crop top' }
+];
 const half = pts => pts.concat(pts.slice(1, -1).reverse().map(p => [600 - p[0], p[1], p[2]].filter(v => v !== undefined)));
+const mirrorD = d => `<g transform="matrix(-1 0 0 1 600 0)">${d}</g>`;
+/* the scales pattern, at any size */
+const scalePat = (id, c, w) => Z.PAT.scales.make(id, c).replace('width="12" height="10"', `width="${w}" height="${w * 5 / 6}"`).replace(/a6,6 0 0,1 12,0/g, `a${w / 2},${w / 2} 0 0,1 ${w},0`).replace('M0,10', `M0,${w * 5 / 6}`).replace('M-6,5', `M${-w / 2},${w * 5 / 12}`).replace('M6,5', `M${w / 2},${w * 5 / 12}`);
 const tailSVG = (m, pid) => {
   const c = m.c || '#0f9d6e', fin = Z.shade(c, 0.22), dk = Z.shade(c, -0.35), lt = Z.shade(c, 0.45);
-  const body = [[300, 414], ...TAIL.map(([y, hw]) => [300 - hw, y]), [300 - 30, 790], [300, 796]];
-  const f = FINS[(MERMAIDS.find(x => x.id === m.id) || MERMAIDS[0]).fin].map(([dx, dy, k]) => [300 + dx, 760 + dy, k].filter(v => v !== undefined));
+  const T = MERMAIDS.find(x => x.id === m.id) || MERMAIDS[0], pat = (MER_PATTERNS.find(p => p.id === m.p) || MER_PATTERNS[0]).id;
+  /* the body: a low curved waistline over the hips, down the outline, to the fin */
+  const body = [[300, 424], [274, 421], [246, 410, 'c'], ...TAIL.map(([y, hw]) => [300 - hw, y]), [281, FIN_Y + 2], [300, FIN_Y + 4]];
+  const f = FINS[T.fin].map(([dx, dy, k]) => [300 + dx, FIN_Y + dy, k].filter(v => v !== undefined));
   const bodyD = Z.path(half(body)), finD = Z.path(half(f));
   let rays = '';
-  f.slice(3, -1).forEach((p, i) => { if (i % 2 === 0) rays += `M${291},${770}L${(p[0] + (300 - p[0]) * 0.12).toFixed(1)},${(p[1] - 6).toFixed(1)}M${309},${770}L${(600 - p[0] - (300 - p[0]) * 0.12).toFixed(1)},${(p[1] - 6).toFixed(1)}`; });
-  const pat = Z.PAT.scales.make(pid, dk).replace('width="12" height="10"', 'width="18" height="15"').replace(/a6,6 0 0,1 12,0/g, 'a9,9 0 0,1 18,0').replace('M0,10', 'M0,15').replace('M-6,5', 'M-9,7.5').replace('M6,5', 'M9,7.5');
-  const side = (MERMAIDS.find(x => x.id === m.id) || {}).side ? `<path d="M231,548 C200,556 186,594 196,628 C210,606 222,596 236,592Z" fill="${fin}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M369,548 C400,556 414,594 404,628 C390,606 378,596 364,592Z" fill="${fin}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>` : '';
-  return `<svg viewBox="0 0 600 900" aria-hidden="true"><defs>${pat}<clipPath id="${pid}c"><path d="${bodyD}"/></clipPath></defs>
-${side}<path d="${finD}" fill="${fin}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="${rays}" stroke="${Z.shade(fin, -0.3)}" stroke-width="1.6" fill="none" opacity=".8"/>
-<path d="${bodyD}" fill="${c}" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>
-<g clip-path="url(#${pid}c)"><rect width="600" height="900" fill="url(#${pid})" opacity=".55"/><path d="M332,420 C350,520 338,640 312,790 L380,790 L380,420Z" fill="${dk}" opacity=".25"/><path d="M262,430 C252,520 262,640 288,780" stroke="${lt}" stroke-width="7" fill="none" opacity=".45" stroke-linecap="round"/></g>
-<path d="M226,420 Q262,436 300,432 Q338,436 374,420" fill="none" stroke="${INK}" stroke-width="2.2"/></svg>`;
+  f.slice(3, -1).forEach((p, i) => { if (i % 2 === 0) rays += `M291,${FIN_Y + 10}L${(p[0] + (300 - p[0]) * 0.12).toFixed(1)},${(p[1] - 6).toFixed(1)}M309,${FIN_Y + 10}L${(600 - p[0] - (300 - p[0]) * 0.12).toFixed(1)},${(p[1] - 6).toFixed(1)}`; });
+  /* small fins at the knees, or see-through veils */
+  const at = y => 300 - tailHW(y) + 2;
+  let extra = '';
+  if (T.side) { const a = at(585), b = at(640); const one = `<path d="M${a},585 C${a - 30},590 ${a - 44},622 ${a - 36},658 C${a - 26},642 ${b - 12},634 ${b},640Z" fill="${fin}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>`; extra = one + mirrorD(one); }
+  if (T.veil) { const a = at(560), b = at(660); const one = `<path d="M${a},560 C${a - 34},572 ${a - 54},610 ${a - 50},690 C${a - 40},676 ${a - 30},690 ${a - 20},676 C${a - 12},664 ${b - 6},668 ${b},660Z" fill="${fin}" fill-opacity=".6" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M${a},570 L${a - 40},676 M${a + 2},590 L${a - 22},680 M${a + 4},612 L${a - 8},670" stroke="${Z.shade(fin, -0.3)}" stroke-width="1.4" opacity=".7"/>`; extra = one + mirrorD(one); }
+  /* the pattern inside the body */
+  let defs = scalePat(pid, dk, 18), fill = c, inside = '';
+  if (pat === 'scales') inside = `<rect width="600" height="900" fill="url(#${pid})" opacity=".55"/>`;
+  if (pat === 'sparkle') {
+    const r = Z.rng(41); let s = '';
+    for (let i = 0; i < 46; i++) { const y = 432 + r() * 330, x = 300 + (r() * 2 - 1) * tailHW(y) * 0.92, k = 2.5 + r() * 4.5; s += i % 3 ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(k / 2.2).toFixed(1)}"/>` : `<path d="${Z.star(x, y, k + 2, (k + 2) * 0.3, 4)}"/>`; }
+    inside = `<rect width="600" height="900" fill="url(#${pid})" opacity=".35"/><g fill="#fffbe8" opacity=".9">${s}</g>`;
+  }
+  if (pat === 'ombre') {
+    defs += `<linearGradient id="${pid}g" x1="0" y1="420" x2="0" y2="770" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${Z.shade(c, -0.15)}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${Z.shade(c, 0.6)}"/></linearGradient>`;
+    fill = `url(#${pid}g)`; inside = `<rect width="600" height="900" fill="url(#${pid})" opacity=".25"/>`;
+  }
+  if (pat === 'stripes') {
+    let s = ''; for (let y = 452; y < 760; y += 34) s += `M200,${y} Q300,${y + 18} 400,${y}`;
+    inside = `<rect width="600" height="900" fill="url(#${pid})" opacity=".22"/><path d="${s}" stroke="${dk}" stroke-width="10" fill="none" opacity=".5"/><path d="${s}" stroke="${lt}" stroke-width="2" fill="none" opacity=".5" transform="translate(0 -7)"/>`;
+  }
+  return `<svg viewBox="0 0 600 900" aria-hidden="true"><defs>${defs}<clipPath id="${pid}c"><path d="${bodyD}"/></clipPath><clipPath id="${pid}f"><path d="${finD}"/></clipPath></defs>
+${extra}<path d="${finD}" fill="${fin}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="${rays}" stroke="${Z.shade(fin, -0.3)}" stroke-width="1.6" fill="none" opacity=".8" clip-path="url(#${pid}f)"/>
+<path d="${bodyD}" fill="${fill}" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>
+<g clip-path="url(#${pid}c)">${inside}<path d="M330,424 C352,520 338,650 308,780 L420,780 L420,424Z" fill="${dk}" opacity=".22"/><path d="M256,444 C246,530 262,650 290,770" stroke="${lt}" stroke-width="7" fill="none" opacity=".4" stroke-linecap="round"/>
+<path d="M240,427 C262,438 284,441 300,441 C316,441 338,438 360,427" stroke="${INK}" stroke-width="1.8" fill="none" opacity=".55"/></g></svg>`;
 };
+/* a small round sample of each tail pattern, for the buttons */
+const merPatSwatch = (p, c, pid) => {
+  const dk = Z.shade(c, -0.35), lt = Z.shade(c, 0.45);
+  let fill = c, inside = '', defs = scalePat(pid, dk, 12);
+  if (p === 'scales') inside = `<rect width="40" height="40" fill="url(#${pid})" opacity=".6"/>`;
+  if (p === 'sparkle') inside = `<rect width="40" height="40" fill="url(#${pid})" opacity=".35"/><g fill="#fffbe8"><path d="${Z.star(13, 14, 6, 1.8, 4)}"/><path d="${Z.star(27, 26, 5, 1.5, 4)}"/><circle cx="26" cy="11" r="1.6"/><circle cx="12" cy="29" r="1.4"/></g>`;
+  if (p === 'ombre') { defs += `<linearGradient id="${pid}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${Z.shade(c, -0.15)}"/><stop offset="1" stop-color="${Z.shade(c, 0.6)}"/></linearGradient>`; fill = `url(#${pid}g)`; }
+  if (p === 'stripes') inside = `<path d="M0,9 Q20,15 40,9 M0,23 Q20,29 40,23 M0,37 Q20,43 40,37" stroke="${dk}" stroke-width="5" fill="none" opacity=".5"/><path d="M0,5 Q20,11 40,5 M0,19 Q20,25 40,19" stroke="${lt}" stroke-width="1.2" fill="none" opacity=".6"/>`;
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><defs>${defs}</defs><rect width="40" height="40" fill="${fill}"/>${inside}</svg>`;
+};
+/* tops: every one covers the whole chest (x 245-355, y 298-364) and follows the ribs at the sides */
+const BAND = 'M246,310 C251,300 263,295 276,295 C288,295 296,299 300,304 C304,299 312,295 324,295 C337,295 349,300 354,310 C356,330 354,347 344,364 C330,368 314,370 300,370 C286,370 270,368 256,364 C246,347 244,330 246,310Z';
 const merTopSVG = (id, c, pid) => {
-  const dk = Z.shade(c, -0.3), lt = Z.shade(c, 0.5);
-  const shell = (cx, cy, rot) => `<g transform="rotate(${rot} ${cx} ${cy})"><path d="M${cx - 28},${cy + 6} Q${cx},${cy - 38} ${cx + 28},${cy + 6} L${cx + 6},${cy + 24} L${cx - 6},${cy + 24}Z" fill="${c}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M${cx},${cy + 22}L${cx - 18},${cy - 6}M${cx},${cy + 22}L${cx - 7},${cy - 14}M${cx},${cy + 22}L${cx + 7},${cy - 14}M${cx},${cy + 22}L${cx + 18},${cy - 6}" stroke="${dk}" stroke-width="1.6" fill="none"/><path d="M${cx - 16},${cy - 4} Q${cx - 6},${cy - 20} ${cx + 6},${cy - 18}" stroke="${lt}" stroke-width="3" fill="none" opacity=".7" stroke-linecap="round"/></g>`;
-  const pearls = (pts, r = 4.4) => pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fffaf2" stroke="${INK}" stroke-width="1.4"/>`).join('');
+  const dk = Z.shade(c, -0.3), lt = Z.shade(c, 0.5), ol = `stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"`;
+  const pearls = (pts, r = 4.4) => pts.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="#fffaf2" stroke="${INK}" stroke-width="1.3"/>`).join('');
+  const along = (x0, y0, x1, y1, sag, n) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * sag]; });
+  const straps = (w = 4) => `<path d="M262,300 L285,265 M338,300 L315,265" stroke="${INK}" stroke-width="${w + 2}" stroke-linecap="round" fill="none"/><path d="M262,300 L285,265 M338,300 L315,265" stroke="${c}" stroke-width="${w - 1}" stroke-linecap="round" fill="none"/>`;
+  const shine = `<path d="M258,312 C264,303 274,300 284,301" stroke="${lt}" stroke-width="4" fill="none" opacity=".6" stroke-linecap="round"/>`;
   let m = '';
-  if (id === 'shells') m = `<path d="M262,330 L286,262 M338,330 L314,262" stroke="${INK}" stroke-width="4" fill="none"/><path d="M262,330 L286,262 M338,330 L314,262" stroke="${c}" stroke-width="2" fill="none"/>${shell(272, 340, -8)}${shell(328, 340, 8)}${pearls([[300, 346]], 5)}`;
+  if (id === 'shells') {
+    /* two scallop shells, one over each side of the chest, hinged at the bottom */
+    const shell = cx => {
+      let top = ''; const n = 6;
+      for (let i = 0; i < n; i++) { const x0 = cx - 30 + 60 * i / n, x1 = cx - 30 + 60 * (i + 1) / n, y0 = 300 + ((x0 - cx) / 30) ** 2 * 9, y1 = 300 + ((x1 - cx) / 30) ** 2 * 9; top += ` Q${((x0 + x1) / 2).toFixed(1)},${(Math.min(y0, y1) - 7).toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`; }
+      let ribs = ''; for (let i = 1; i < n; i++) { const x = cx - 30 + 60 * i / n; ribs += `M${cx},366 L${x.toFixed(1)},${(300 + ((x - cx) / 30) ** 2 * 9 + 4).toFixed(1)}`; }
+      return `<path d="M${cx - 9},368 C${cx - 22},360 ${cx - 31},346 ${cx - 31},328 L${cx - 30},309${top} L${cx + 31},328 C${cx + 31},346 ${cx + 22},360 ${cx + 9},368Z" fill="${c}" ${ol}/><path d="${ribs}" stroke="${dk}" stroke-width="1.6" fill="none"/><path d="M${cx - 10},372 L${cx - 8},364 L${cx + 8},364 L${cx + 10},372Z" fill="${dk}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/><path d="M${cx - 20},318 C${cx - 14},308 ${cx - 4},305 ${cx + 6},306" stroke="${lt}" stroke-width="3.4" fill="none" opacity=".7" stroke-linecap="round"/>`;
+    };
+    m = `${straps(4)}${shell(274)}${shell(326)}${pearls([[300, 332]], 5)}`;
+  }
   if (id === 'scales') {
-    const pat = Z.PAT.scales.make(pid, dk).replace('width="12" height="10"', 'width="15" height="12.5"').replace(/a6,6 0 0,1 12,0/g, 'a7.5,7.5 0 0,1 15,0').replace('M0,10', 'M0,12.5').replace('M-6,5', 'M-7.5,6.25').replace('M6,5', 'M7.5,6.25');
-    const band = 'M242,322 Q270,304 300,322 Q330,304 358,322 L356,372 Q300,382 244,372Z';
-    m = `<defs>${pat}</defs><path d="${band}" fill="${c}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="${band}" fill="url(#${pid})" opacity=".6"/>${pearls([[250, 318], [264, 312], [278, 312], [292, 318], [308, 318], [322, 312], [336, 312], [350, 318]], 3.6)}`;
+    m = `<defs>${scalePat(pid, dk, 14)}</defs><path d="${BAND}" fill="${c}" ${ol}/><path d="${BAND}" fill="url(#${pid})" opacity=".6"/>${shine}${pearls(along(250, 305, 296, 305, -9, 4).concat(along(304, 305, 350, 305, -9, 4)), 3.4)}`;
   }
   if (id === 'pearls') {
-    const band = 'M244,322 Q272,306 300,320 Q328,306 356,322 L354,366 Q300,374 246,366Z';
-    let strands = '';
-    for (let k = 0; k < 2; k++) { const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push([246 + 108 * t, 372 + k * 14 + Math.sin(t * Math.PI) * (16 + k * 10)]); } strands += pearls(pts, 3.4); }
-    m = `<path d="${band}" fill="${c}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M262,326 L286,262 M338,326 L314,262" stroke="${INK}" stroke-width="3.4"/>${strands}`;
+    /* pearl halter straps, and two strands draped on the tummy (they stay on the body) */
+    const strap = pearls(along(262, 300, 286, 264, 0, 6), 3.4) + pearls(along(338, 300, 314, 264, 0, 6), 3.4);
+    m = `<path d="${BAND}" fill="${c}" ${ol}/>${shine}${strap}${pearls(along(262, 366, 338, 366, 14, 10), 3.4)}${pearls(along(270, 368, 330, 368, 30, 10), 3.2)}`;
+  }
+  if (id === 'star') {
+    m = `<defs><linearGradient id="${pid}g" x1="0" y1="295" x2="0" y2="370" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${lt}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs>${straps(4)}<path d="${BAND}" fill="url(#${pid}g)" ${ol}/>${shine}`;
+    const star = (x, y, R, rot) => `<path d="${Z.star(x, y, R, R * 0.45, 5, rot)}" fill="#ffad6b" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><g fill="#ffe2c4">${[0, 1, 2, 3, 4].map(i => { const a = (rot + i * 72) * Math.PI / 180; return `<circle cx="${(x + Math.cos(a) * R * 0.5).toFixed(1)}" cy="${(y + Math.sin(a) * R * 0.5).toFixed(1)}" r="1.6"/>`; }).join('')}<circle cx="${x}" cy="${y}" r="2"/></g>`;
+    m += star(300, 318, 17, -90) + star(262, 344, 9, -70) + star(340, 350, 7, -110);
+  }
+  if (id === 'wrap') {
+    /* rows of overlapping seaweed leaves, and two wavy kelp straps */
+    const leaf = (x, y, w, h, col) => `<path d="M${x},${y} C${x - w / 2},${y + h * 0.3} ${x - w * 0.35},${y + h * 0.8} ${x},${y + h} C${x + w * 0.35},${y + h * 0.8} ${x + w / 2},${y + h * 0.3} ${x},${y}Z" fill="${col}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/><path d="M${x},${y + 3} L${x},${y + h - 5}" stroke="${dk}" stroke-width="1" opacity=".7"/>`;
+    let leaves = '';
+    for (let r = 3; r >= 0; r--) for (let i = 0; i < 9; i++) leaves += leaf(240 + i * 15 + (r % 2 ? 7.5 : 0), 286 + r * 21, 19, 32, (i + r) % 3 ? c : Z.shade(c, 0.2));
+    const kelp = 'M262,302 C271,293 266,286 275,280 C283,275 278,270 285,265 M338,302 C329,293 334,286 325,280 C317,275 322,270 315,265';
+    m = `<defs><clipPath id="${pid}c"><path d="${BAND}"/></clipPath></defs><path d="${kelp}" stroke="${INK}" stroke-width="6" stroke-linecap="round" fill="none"/><path d="${kelp}" stroke="${c}" stroke-width="3.4" stroke-linecap="round" fill="none"/><path d="${BAND}" fill="${dk}"/><g clip-path="url(#${pid}c)">${leaves}</g><path d="${BAND}" fill="none" ${ol}/>`;
+  }
+  if (id === 'coral') {
+    /* one strap over the right shoulder, with little coral branches */
+    const band = 'M246,306 C262,299 290,297 320,298 L326,282 C332,277 343,277 349,282 C353,292 355,301 354,312 C356,330 354,347 344,364 C330,368 314,370 300,370 C286,370 270,368 256,364 C246,347 244,330 246,306Z';
+    const cor = Z.shade('#ff6f61', 0.1), twig = (x, y, s, r) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})" stroke="${cor}" stroke-width="4" stroke-linecap="round" fill="none"><path d="M0,0 L0,-16 M0,-9 L-7,-15 M0,-12 L6,-19 M-7,-15 L-9,-20"/><g fill="${cor}" stroke="none"><circle cx="0" cy="-17" r="2.6"/><circle cx="6" cy="-20" r="2.4"/><circle cx="-9" cy="-21" r="2.4"/></g></g>`;
+    m = `<defs>${scalePat(pid, dk, 12)}</defs><path d="${band}" fill="${c}" ${ol}/><path d="${band}" fill="url(#${pid})" opacity=".35"/>${shine}${twig(336, 288, 0.9, 6)}${twig(345, 296, 0.75, 32)}${twig(327, 300, 0.7, -24)}`;
+  }
+  if (id === 'crop') {
+    /* a longer crop top with thin straps and a scalloped hem */
+    let scal = ''; for (let i = 8; i > 0; i--) { const x1 = 259 + (i - 1) * 10.25, x0 = x1 + 10.25; scal += ` Q${((x0 + x1) / 2).toFixed(1)},388 ${x1.toFixed(1)},380`; }
+    const d = `M246,310 C251,301 263,297 276,297 C288,297 296,301 300,306 C304,301 312,297 324,297 C337,297 349,301 354,310 C356,330 354,347 344,364 L341,380${scal} L256,364 C246,347 244,330 246,310Z`;
+    m = `<defs>${scalePat(pid, dk, 14)}</defs><path d="M256,302 L268,270 M344,302 L332,270" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path d="M256,302 L268,270 M344,302 L332,270" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/><path d="${d}" fill="${c}" ${ol}/><path d="${d}" fill="url(#${pid})" opacity=".55"/>${shine}`;
   }
   return `<svg viewBox="0 0 600 900" aria-hidden="true">${m}</svg>`;
 };
@@ -196,7 +289,7 @@ const LOOK = o => Object.assign({
   name: 'Doll', skin: 'b', hair: { id: '6', tint: '' }, bangs: { id: null },
   top: blank(), bottom: blank(), dress: blank(), jacket: blank(), shoes: blank(), socks: blank(),
   acc: { ids: [] }, head: { id: null }, wings: blank(), tail: blank(), ears: blank(), under: { id: 'bra', tint: '' },
-  mer: { id: null, c: '#0f9d6e', top: null, tc: '#ffd1e6' },
+  mer: { id: null, c: '#0f9d6e', top: null, tc: '#ffd1e6', p: 'scales' },
   face: { expr: 'smile', eyes: '#6b3e26', lip: '#f06aa0', shadow: null, blush: '#ff7aa8', freckles: false, mole: false }, scene: 'boutique',
   fp: clone(FP_DEFAULT)
 }, o);
@@ -354,7 +447,8 @@ const layerHTML = L => L.map(l => l.svg ? l.svg : `<img src="${l.src}" alt="" de
 
 /* a crop of a layer stack (thumbnails, avatars, saved looks), positioned with percentages */
 const cropStyle = ([x, y, w, h]) => `width:${(W / w * 100).toFixed(2)}%;height:${(H / h * 100).toFixed(2)}%;left:${(-x / w * 100).toFixed(2)}%;top:${(-y / h * 100).toFixed(2)}%`;
-const cropBox = (inner, crop) => `<div class="th" style="aspect-ratio:${crop[2]}/${crop[3]}"><div class="stack" style="position:absolute;${cropStyle(crop)}">${inner}</div></div>`;
+/* the .fit box keeps the crop's true shape inside whatever box it lands in (tiles are about square), so nothing is squashed */
+const cropBox = (inner, crop) => `<div class="th" style="aspect-ratio:${crop[2]}/${crop[3]}"><div class="fit" style="--r:${(crop[2] / crop[3]).toFixed(4)}"><div class="stack" style="position:absolute;${cropStyle(crop)}">${inner}</div></div></div>`;
 const thumb = (src, crop, f = '', ghost = true, back = null) => {
   const one = s => `<img src="${s}" alt="" style="${f ? `filter:${f}` : ''}" loading="lazy">`;
   return cropBox(`${back ? one(back) : ''}${ghost ? '<img class="g" src="assets/ghost.webp" alt="">' : ''}${src ? one(src) : ''}`, crop);
@@ -444,9 +538,9 @@ const NONE_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy
 const sec = (title, body, o = {}) => `<div class="sec${o.sticky ? ' sticky' : ''}">${title ? `<h3>${esc(tx(title))}${o.small ? `<small>${esc(tx(o.small))}</small>` : ''}</h3>` : ''}${body}</div>`;
 const swatch = (act, k, list, value, o = {}) => `<div class="row${o.wrap ? ' wrap' : ''}" role="group" aria-label="${esc(tx(o.label || 'Colours'))}">${o.none ? `<button class="sw none" data-act="${act}" data-k="${k}" data-v="" aria-pressed="${!value}" aria-label="${esc(tx('None'))}"></button>` : ''}${list.map(([c, n]) => `<button class="sw" style="--c:${c}" data-act="${act}" data-k="${k}" data-v="${c}" aria-pressed="${(value || '').toLowerCase() === c}" aria-label="${esc(tx(n))}" title="${esc(tx(n))}"></button>`).join('')}</div>`;
 const tintRow = (key, list, current, avg) => `<div class="row" role="group" aria-label="${esc(tx('Colour'))}">${list.map(t => `<button class="tint" data-act="tint" data-k="${key}" data-v="${t.id}" aria-pressed="${(current || '') === t.id}" aria-label="${esc(tx(t.name))}" title="${esc(tx(t.name))}" style="background:${avg};${t.f ? `filter:${t.f}` : ''}"></button>`).join('')}</div>`;
-const MER_CROP = [140 * U, 260 * U, 120 * U, 340 * U];
+const MER_CROP = [150, 560, 300, 340];
 const merThumb = (lk, id) => { const l2 = clone(lk); l2.mer.id = id; l2.mer.top = null; l2.dress.id = null; return cropBox(`<img class="g" src="assets/ghost.webp" alt="" style="clip-path:${LEG_CUT}">${tailSVG(l2.mer, nid('mt'))}`, MER_CROP); };
-const merTopThumb = (lk, id) => cropBox(`<img class="g" src="assets/ghost.webp" alt="">${merTopSVG(id, lk.mer.tc, nid('mp'))}`, [150 * U, 150 * U, 100 * U, 120 * U]);
+const merTopThumb = (lk, id) => cropBox(`<img class="g" src="assets/ghost.webp" alt="">${merTopSVG(id, lk.mer.tc, nid('mp'))}`, [215, 245, 170, 150]);
 
 let tabIcons = null;
 const drawTabs = () => {
@@ -536,6 +630,7 @@ const drawPane = () => {
   } else if (t.id === 'mer') {
     h += sec('Tail colour', swatch('mer', 'c', MER_COLORS, lk.mer.c, { label: 'Tail colour' }), { sticky: true, small: lk.mer.id ? (MERMAIDS.find(m => m.id === lk.mer.id) || {}).name : 'pick a tail' });
     h += sec('Tails', `<div class="grid"><button class="tile none" data-act="merid" data-v="" aria-pressed="${!lk.mer.id}">${NONE_SVG}<span>${esc(tx('None'))}</span></button>${MERMAIDS.map(m => `<button class="tile" data-act="merid" data-v="${m.id}" aria-pressed="${lk.mer.id === m.id}">${merThumb(lk, m.id)}<span>${esc(tx(m.name))}</span></button>`).join('')}</div>`);
+    h += sec('Pattern', `<div class="row wrap" role="group" aria-label="${esc(tx('Pattern'))}">${MER_PATTERNS.map(pt => `<button class="chip pat" data-act="mer" data-k="p" data-v="${pt.id}" aria-pressed="${(lk.mer.p || 'scales') === pt.id}">${merPatSwatch(pt.id, lk.mer.c, nid('ps'))}${esc(tx(pt.name))}</button>`).join('')}</div>`);
     h += sec('Mermaid tops', `<div class="grid"><button class="tile none" data-act="mertop" data-v="" aria-pressed="${!lk.mer.top}">${NONE_SVG}<span>${esc(tx('None'))}</span></button>${MER_TOPS.map(m => `<button class="tile" data-act="mertop" data-v="${m.id}" aria-pressed="${lk.mer.top === m.id}">${merTopThumb(lk, m.id)}<span>${esc(tx(m.name))}</span></button>`).join('')}</div>`);
     h += sec('Top colour', swatch('mer', 'tc', Z.COLORS, lk.mer.tc, { wrap: true, label: 'Top colour' }));
     h += `<p class="note">${tx('MER_NOTE')}</p>`;
@@ -605,7 +700,7 @@ const surpriseOutfit = lk => {
   const r = cat => pick(C[cat].items).id, tint = () => Math.random() < 0.5 ? '' : pick(TINTS).id;
   const roll = Math.random();
   lk.mer = Object.assign(lk.mer, { id: null, top: null });
-  if (roll < 0.1) { lk.dress = blank(); lk.top = blank(); lk.bottom = blank(); lk.mer.id = pick(MERMAIDS).id; lk.mer.top = pick(MER_TOPS).id; lk.mer.c = Math.random() < 0.6 ? '#0f9d6e' : pick(MER_COLORS)[0]; }
+  if (roll < 0.1) { lk.dress = blank(); lk.top = blank(); lk.bottom = blank(); lk.mer.id = pick(MERMAIDS).id; lk.mer.top = pick(MER_TOPS).id; lk.mer.c = Math.random() < 0.6 ? '#0f9d6e' : pick(MER_COLORS)[0]; lk.mer.p = Math.random() < 0.5 ? 'scales' : pick(MER_PATTERNS).id; }
   else if (roll < 0.5) { lk.dress = { id: r('dress'), tint: tint() }; lk.top = blank(); lk.bottom = blank(); }
   else { lk.dress = blank(); lk.top = { id: r('top'), tint: tint() }; lk.bottom = { id: r('bottom'), tint: tint() }; }
   lk.shoes = { id: r('shoes'), tint: tint() };
@@ -877,7 +972,7 @@ const convertClassic = (c, ITEMS) => {
   };
   Object.entries(CLASSIC_CATS).forEach(([slot, cat]) => { const col = colourOf(slot); if (col && !lk[cat].id) lk[cat] = { id: nearest(C[cat].items, col, i => i.avg).id, tint: '' }; });
   if (lk.dress.id) { lk.top = blank(); lk.bottom = blank(); }
-  if (S.tail && S.tail.id) { lk.mer = { id: 'classic', c: S.tail.c || '#0f9d6e', top: null, tc: '#ffd1e6' }; lk.bottom = blank(); lk.dress = blank(); }
+  if (S.tail && S.tail.id) { lk.mer = { id: 'classic', c: S.tail.c || '#0f9d6e', top: null, tc: '#ffd1e6', p: 'scales' }; lk.bottom = blank(); lk.dress = blank(); }
   const topIt = S.top && S.top.id && ITEMS && ITEMS.top && ITEMS.top.find(i => i.id === S.top.id);
   if (topIt && topIt.mermaid) { lk.mer.top = S.top.id === 'scaletop' ? 'scales' : S.top.id === 'pearltop' ? 'pearls' : 'shells'; lk.mer.tc = S.top.c || topIt.c; }
   const acc = [];
