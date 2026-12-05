@@ -2,6 +2,8 @@
 
 A dress-up game with fashion dolls, made for phones and played in the browser.
 
+The main game (`index.html`) uses hand-drawn art from the DOLL packs by **Maelle Marylloup** ([maellemarylloup.itch.io](https://maellemarylloup.itch.io/)): the base doll, the feminine casual outfits, the fantasy outfits and the face elements. The mermaid tails, backdrops and the alternative "game face" are drawn by this project. The original version with code-drawn dolls is still playable at `classic.html`.
+
 Pick a doll, then dress her from a big wardrobe: tops, bottoms, dresses, jackets, shoes, socks and tights, hats, glasses, jewellery, bags, wings and pets. Every item comes in 32 colours and 18 prints. You can also change hairstyles, hair colour, skin tone, eyes, expression and makeup, and choose a backdrop.
 
 - **Surprise** picks a random outfit.
@@ -33,4 +35,6 @@ Plain HTML, CSS and JavaScript with no build step. Everything is drawn as SVG in
 | `js/accessories.js` | shoes, legwear, hats, glasses, jewellery, bags and extras |
 | `js/scenes.js` | backdrops |
 | `js/render.js` | puts a doll and her outfit together |
-| `js/app.js` | game state and the wardrobe screen |
+| `js/app.js` | game state and the wardrobe screen (classic) |
+| `js/hand.js` | the hand-drawn main game: layers, wardrobe, mermaid tails, saved looks, photos |
+| `assets/` | the hand-drawn pictures (resized from the DOLL packs) and their lists |
