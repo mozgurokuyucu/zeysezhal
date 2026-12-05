@@ -22,6 +22,21 @@ python -m http.server 8000
 
 then visit http://localhost:8000. On a phone, use the browser's "Add to Home Screen" to keep it like an app.
 
+## Saving
+
+Dolls and looks save themselves in the browser after every change.
+
+- **Two copies:** the save is written to localStorage and IndexedDB; the newer copy is used when the game opens.
+- **Automatic backups:** the last 15 versions are kept, plus one before every update, restore or removal. Restore any of them from *Doll > Save & backups*.
+- **Backup code or file:** *Save & backups* can copy a backup code or download a backup file, and restore from either. Use it to keep dolls safe for good, or to move them to another phone, browser or the claude.ai link.
+- **Classic dolls:** dolls from the classic version are offered once on first opening, and can be brought back any time from *Save & backups*.
+
+Rules for future changes (in `js/hand.js`):
+
+- Item ids (like `c5` or `f19`) are permanent. If a picture is replaced or renamed, keep its id, or add the old id to `ALIASES`.
+- Saved choices are never overwritten when loading. An id that no longer exists stays in the save, and the drawing just skips it or uses a stand-in.
+- If the save format changes, raise `SAVE_VERSION` and add an upgrade step in `migrate`; never change `SAVE_KEY`.
+
 ## How it is built
 
 Plain HTML, CSS and JavaScript with no build step. Everything is drawn as SVG in code.

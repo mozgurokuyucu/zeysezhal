@@ -4,7 +4,6 @@
 const Z = window.Z, ART = window.ART;
 const $ = id => document.getElementById(id);
 const esc = Z.esc;
-const KEY = 'zeysezhal.pack.v1';
 const W = ART.w, H = ART.h, U = W / 400; /* U: one unit of the original 400-wide layout */
 const C = ART.cats;
 C.under.recolor = false; /* the basics are baked into the body pictures */
@@ -135,7 +134,7 @@ const LOOK = o => Object.assign({
   fp: clone(FP_DEFAULT)
 }, o);
 const DEFAULTS = () => [
-  LOOK({ name: 'Zey', skin: 'b', hair: { id: '8', tint: 'dark' }, dress: { id: 'c5', tint: '' }, shoes: { id: 'c1', tint: '' }, acc: { ids: ['c6', 'c7'] }, face: { expr: 'smile', eyes: '#8d7a3b', lip: '#f06aa0', shadow: '#ff8cc6', blush: '#ff7aa8', mole: true }, scene: 'boutique',
+  LOOK({ name: 'Zey', skin: 'b', hair: { id: '8', tint: 'dark' }, dress: { id: 'c5', tint: '' }, shoes: { id: 'c1', tint: '' }, acc: { ids: ['c5', 'c6'] }, face: { expr: 'smile', eyes: '#8d7a3b', lip: '#f06aa0', shadow: '#ff8cc6', blush: '#ff7aa8', mole: true }, scene: 'boutique',
     fp: { on: true, eyes: '1', pupil: '2', eye: 'hazel', lash: '6', brow: '2', nose: '1', mouth: '4', lip: 'pink', decor: ['1', '4'], ears: '1' } }),
   LOOK({ name: 'Sez', skin: 'q', hair: { id: '7', tint: 'black' }, top: { id: 'f19', tint: '' }, bottom: { id: 'c5', tint: '' }, shoes: { id: 'c4', tint: '' }, acc: { ids: ['c3', 'c4'] }, face: { expr: 'grin', eyes: '#3a2418', lip: '#d0516d', shadow: '#e0b84f', blush: '#e0607a' }, scene: 'city',
     fp: { on: true, eyes: '1', pupil: '4', eye: 'brown', lash: '1', brow: '5', nose: '3', mouth: '2', lip: 'berry', decor: ['2'], ears: '1' } }),
@@ -143,22 +142,101 @@ const DEFAULTS = () => [
     fp: { on: true, eyes: '1', pupil: '1', eye: 'green', lash: '3', brow: '7', nose: '2', mouth: '5', lip: '', decor: ['7', '1'], ears: '1' } })
 ];
 const NEW_NAMES = ['Lina', 'Mira', 'Ada', 'Nova', 'Ela', 'Defne', 'Ruby', 'Iris'];
+/* ---- saving that survives updates ----
+   1. Saved choices are never overwritten: fixLook only fills in what is missing. If a picture is
+      renamed or removed, the doll keeps the old choice and the drawing skips it or stands in.
+   2. Item ids are permanent. If a picture must get a new id, add the old one to ALIASES.
+   3. One save with a version number; older saves are upgraded step by step, never thrown away.
+   4. The save is written twice (localStorage and IndexedDB); the newer copy wins when loading.
+   5. Rolling automatic backups, plus one before every update, restore or removal.
+   6. Backup codes and files move dolls to another phone, browser or link. */
+const SAVE_KEY = 'zeysezhal.save', BACKUP_KEY = 'zeysezhal.backups', CLASSIC_KEY = 'zeysezhal.v1';
+const OLD_KEYS = ['zeysezhal.pack.v1'];
+const SAVE_VERSION = 2, MAX_BACKUPS = 15, BACKUP_EVERY = 5 * 60 * 1000;
+const ALIASES = {}; /* e.g. ALIASES.dress = { oldId: 'newId' } when a picture is renamed */
+const applyAliases = lk => Object.entries(ALIASES).forEach(([slot, map]) => { const st = lk[slot]; if (st && st.id && map[st.id]) st.id = map[st.id]; });
 const fixLook = lk => {
   const d = LOOK({});
-  Object.keys(d).forEach(k => { if (lk[k] == null) lk[k] = clone(d[k]); else if (typeof d[k] === 'object' && !Array.isArray(d[k])) lk[k] = Object.assign(clone(d[k]), lk[k]); });
-  if (!ART.skins.some(s => s.id === lk.skin)) lk.skin = 'b';
-  if (!C.under.items.some(i => i.id === lk.under.id)) lk.under = { id: 'bra', tint: '' };
-  if (!C.hair.items.some(i => i.id === lk.hair.id)) lk.hair.id = '6';
-  if (!Z.SCENE_BY[lk.scene]) lk.scene = 'boutique';
+  Object.keys(d).forEach(k => {
+    if (lk[k] == null) lk[k] = clone(d[k]);
+    else if (d[k] && typeof d[k] === 'object' && !Array.isArray(d[k]) && typeof lk[k] === 'object') lk[k] = Object.assign(clone(d[k]), lk[k]);
+  });
+  if (!Array.isArray(lk.acc.ids)) lk.acc.ids = [];
+  if (!Array.isArray(lk.fp.decor)) lk.fp.decor = [];
   lk.name = String(lk.name || 'Doll').slice(0, 16);
+  applyAliases(lk);
   return lk;
 };
 let state;
 const hist = [], fut = [];
 let tab = 'dress';
 const cur = () => state.dolls[state.cur];
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ } };
-const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.dolls) && s.dolls.length) { s.dolls.forEach(fixLook); s.cur = Z.clamp(s.cur | 0, 0, s.dolls.length - 1); s.looks = Array.isArray(s.looks) ? s.looks : []; return s; } } catch (e) { /* ignore */ } return null; };
+const ls = {
+  get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+};
+const parse = txt => { try { return JSON.parse(txt); } catch (e) { return null; } };
+const validSave = s => !!s && typeof s === 'object' && Array.isArray(s.dolls) && s.dolls.length > 0 && s.dolls.every(d => d && typeof d === 'object');
+const migrate = raw => {
+  const s = clone(raw);
+  let v = s.version || 1;
+  while (v < SAVE_VERSION) {
+    if (v === 1) { s.format = 'zeysezhal-save'; } /* v1: the first hand-drawn save, same shape without a version */
+    v++;
+  }
+  s.version = SAVE_VERSION;
+  s.looks = (Array.isArray(s.looks) ? s.looks : []).filter(l => l && l.look && typeof l.look === 'object');
+  s.dolls.forEach(fixLook); s.looks.forEach(l => fixLook(l.look));
+  s.cur = Z.clamp(s.cur | 0, 0, s.dolls.length - 1);
+  return s;
+};
+/* a tiny IndexedDB key/value store; every call gives up quietly if the browser blocks it */
+const idb = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((ok, bad) => {
+    try { const r = indexedDB.open('zeysezhal', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); } catch (e) { bad(e); }
+  }));
+  const timed = p => Promise.race([p, new Promise((_, bad) => setTimeout(() => bad(new Error('timeout')), 1500))]);
+  return {
+    get: k => timed(open().then(db => new Promise((ok, bad) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => bad(q.error); }))),
+    set: (k, v) => timed(open().then(db => new Promise((ok, bad) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = ok; tx.onerror = () => bad(tx.error); })))
+  };
+})();
+const snapshotData = () => ({ format: 'zeysezhal-save', version: SAVE_VERSION, savedAt: Date.now(), dolls: state.dolls, cur: state.cur, looks: state.looks, importedClassic: !!state.importedClassic, classicAsked: !!state.classicAsked });
+let lastBackupAt = 0;
+const readBackups = () => { const b = parse(ls.get(BACKUP_KEY)); return Array.isArray(b) ? b.filter(x => x && validSave(x.data)) : []; };
+const sameDolls = (a, b) => JSON.stringify([a.dolls, a.looks]) === JSON.stringify([b.dolls, b.looks]);
+const addBackup = (reason, data) => {
+  data = clone(data || snapshotData());
+  const list = readBackups();
+  if (list[0] && sameDolls(list[0].data, data)) { lastBackupAt = Date.now(); return; }
+  list.unshift({ t: Date.now(), reason, data });
+  list.length = Math.min(list.length, MAX_BACKUPS);
+  while (list.length && !ls.set(BACKUP_KEY, JSON.stringify(list))) list.pop(); /* storage full: drop the oldest and try again */
+  idb.set('backups', list).catch(() => {});
+  lastBackupAt = Date.now();
+};
+const save = reason => {
+  const data = snapshotData();
+  ls.set(SAVE_KEY, JSON.stringify(data));
+  idb.set('save', data).catch(() => {});
+  if (reason || Date.now() - lastBackupAt > BACKUP_EVERY) addBackup(reason || 'Automatic', data);
+};
+/* the newest valid copy wins: localStorage, IndexedDB, the older hand-drawn save, then backups */
+const loadSave = async () => {
+  const found = [];
+  const main = parse(ls.get(SAVE_KEY)); if (validSave(main)) found.push({ raw: main, src: 'main' });
+  try { const d = await idb.get('save'); if (validSave(d)) found.push({ raw: d, src: 'idb' }); } catch (e) { /* blocked */ }
+  if (!found.length) OLD_KEYS.forEach(k => { const o = parse(ls.get(k)); if (validSave(o)) found.push({ raw: o, src: 'old' }); });
+  if (!found.length) {
+    let b = readBackups()[0];
+    if (!b) { try { const ib = await idb.get('backups'); if (Array.isArray(ib)) b = ib.find(x => x && validSave(x.data)); } catch (e) { /* blocked */ } }
+    if (b) found.push({ raw: b.data, src: 'backup' });
+  }
+  if (!found.length) return null;
+  found.sort((a, b) => (b.raw.savedAt || 0) - (a.raw.savedAt || 0));
+  return found[0];
+};
 
 /* ---- the layer stack for one look: list of {src, f, clip} images or {svg} markup ---- */
 const item = (cat, id) => id && C[cat] && C[cat].items.find(i => i.id === id);
@@ -175,12 +253,15 @@ const layers = (lk, pid) => {
   add('wings', lk.wings); if (!mer) add('tail', lk.tail);
   if (lk.dress.id) add('dress', lk.dress, 'back');
   add('jacket', lk.jacket, 'back');
-  add('hair', lk.hair, 'back', HAIR);
+  /* stand-ins at draw time only (the saved choice is kept): a missing hairstyle, skin or basics set */
+  const hairIt = item('hair', lk.hair.id) || item('hair', '6');
+  if (hairIt.back) L.push({ src: hairIt.back, f: tintF(HAIR, lk.hair.tint) });
   /* the body pictures have the basics baked in, so the doll is never drawn without them;
      under a mermaid top (an instant drawing) the version with only the bottom half is used */
-  const skin = ART.skins.find(s => s.id === lk.skin) || ART.skins[0];
+  const skin = ART.skins.find(s => s.id === lk.skin) || ART.skins[1];
+  const underId = C.under.items.some(i => i.id === lk.under.id) ? lk.under.id : 'bra';
   const merTop = lk.mer.top && !lk.dress.id;
-  L.push({ src: `assets/body/${skin.id}_${lk.under.id}${merTop ? '_b' : ''}.webp`, clip: mer ? LEG_CUT : '' });
+  L.push({ src: `assets/body/${skin.id}_${underId}${merTop ? '_b' : ''}.webp`, clip: mer ? LEG_CUT : '' });
   if (!mer) { add('socks', lk.socks); add('shoes', lk.shoes); }
   if (lk.dress.id) add('dress', lk.dress);
   else { if (mer) L.push({ svg: tailSVG(lk.mer, pid + 't') }); else add('bottom', lk.bottom); add('top', lk.top); }
@@ -189,7 +270,7 @@ const layers = (lk, pid) => {
   (lk.acc.ids || []).forEach(id => { const it = item('acc', id); if (it) L.push({ src: it.src }); });
   if (lk.fp.on) { const ear = fpFind('ears', lk.fp.ears); if (ear) L.push({ src: ear.src }); fpLayers(lk, L); }
   else L.push({ svg: faceMarkup(lk) });
-  add('hair', lk.hair, 'src', HAIR);
+  L.push({ src: hairIt.src, f: tintF(HAIR, lk.hair.tint) });
   const fringe = item('bangs', lk.bangs.id);
   if (fringe) L.push({ src: fringe.src, f: tintF(HAIR, lk.hair.tint) });
   add('head', lk.head); add('ears', lk.ears);
@@ -327,7 +408,7 @@ const drawPane = () => {
     h += sec('Dolls', `<div class="dollcards">${state.dolls.map((d, i) => `<button class="dc" data-act="doll" data-v="${i}" aria-pressed="${i === state.cur}">${headPic(d, 'dc' + i)}<span>${esc(d.name)}</span></button>`).join('')}${state.dolls.length < MAX_DOLLS ? '<button class="dc add" data-act="adddoll"><b>+</b><span>New doll</span></button>' : ''}</div>`);
     h += sec('', `<div class="field"><label for="doll-name">Name</label><input id="doll-name" maxlength="16" value="${esc(lk.name)}" autocomplete="off"></div>`);
     h += sec('Skin', `<div class="row wrap">${ART.skins.map(s => `<button class="sw" style="--c:${s.avg}" data-act="skin" data-v="${s.id}" aria-pressed="${lk.skin === s.id}" aria-label="${esc(s.name)}" title="${esc(s.name)}"></button>`).join('')}</div>`);
-    h += sec('', `<div class="row wrap"><button class="chip" data-act="fresh">Start a fresh outfit</button>${state.dolls.length > 1 ? `<button class="chip danger" data-act="remove">Remove ${esc(lk.name)}</button>` : ''}</div><p class="note">Every doll keeps her own outfit. Your dolls and looks are saved on this device.</p><p class="credit">Doll, clothes and face art: DOLL packs by Maelle Marylloup (maellemarylloup.itch.io). Mermaid tails, backdrops and the game face: zeysezhal. Prefer the old look? <a href="classic.html">Play the classic drawings</a>.</p>`);
+    h += sec('', `<div class="row wrap"><button class="chip" data-act="backups">Save &amp; backups</button><button class="chip" data-act="fresh">Start a fresh outfit</button>${state.dolls.length > 1 ? `<button class="chip danger" data-act="remove">Remove ${esc(lk.name)}</button>` : ''}</div><p class="note">Every doll keeps her own outfit. Your dolls and looks save themselves on this device, with automatic backups. Use Save &amp; backups to keep a copy for good or move dolls to another phone.</p><p class="credit">Doll, clothes and face art: DOLL packs by Maelle Marylloup (maellemarylloup.itch.io). Mermaid tails, backdrops and the game face: zeysezhal. Prefer the old look? <a href="classic.html">Play the classic drawings</a>.</p>`);
   } else if (t.id === 'hair') {
     h += sec('Hair colour', tintRow('hair', HAIR, lk.hair.tint, '#8b6a4c'), { sticky: true });
     h += sec('Styles', grid('hair', 'hair', { hair: true }));
@@ -402,9 +483,11 @@ const act = (a, el) => {
   if (a === 'scene') change(lk => { lk.scene = v; }, { spark: false });
   if (a === 'doll') switchDoll(+v);
   if (a === 'adddoll') addDoll();
+  if (a === 'backups') drawBackups();
+  if (a === 'fresh') addBackup(`Before a fresh outfit for ${cur().name}`);
   if (a === 'fresh') change(lk => { const f = LOOK({}); ['top', 'bottom', 'dress', 'jacket', 'shoes', 'socks', 'acc', 'head', 'wings', 'tail', 'ears', 'mer'].forEach(s => { lk[s] = f[s]; }); });
   if (a === 'remove') {
-    if (el.dataset.sure) { hist.push(snap()); fut.length = 0; state.dolls.splice(state.cur, 1); state.cur = Math.max(0, state.cur - 1); save(); drawAll(); }
+    if (el.dataset.sure) { addBackup(`Before removing ${cur().name}`); hist.push(snap()); fut.length = 0; state.dolls.splice(state.cur, 1); state.cur = Math.max(0, state.cur - 1); save(); drawAll(); }
     else { el.dataset.sure = '1'; el.textContent = `Tap again to remove ${cur().name}`; }
   }
 };
@@ -451,7 +534,7 @@ const drawLooks = () => {
   const Ls = state.looks;
   openModal('Saved looks', `<div class="actions" style="margin-top:0"><button class="btn" data-act="savelook">Save ${esc(cur().name)}'s look</button></div>` +
     (Ls.length ? `<p class="note">Tap a look to dress ${esc(cur().name)} in it.</p><div class="lookgrid">${Ls.map((l, i) => `<div class="look"><button class="look" style="border:0;width:100%;padding:0" data-act="wear" data-v="${i}" aria-label="Wear look ${i + 1}">${lookPic(fixLook(clone(l.look)), nid('lk'))}</button><button class="del" data-act="dellook" data-v="${i}" aria-label="Delete look ${i + 1}">&times;</button></div>`).join('')}</div>`
-      : '<p class="empty">No saved looks yet. Dress a doll up, then save the outfit here to wear it again later.</p>'));
+      : '<p class="empty">No saved looks yet. Dress a doll up, then save the outfit here to wear it again later.</p>') + '<div class="actions"><button class="btn alt" data-act="open-backups">Save &amp; backups</button></div>');
 };
 const loadImg = src => new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = bad; im.src = src; });
 const svgURL = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
@@ -482,12 +565,136 @@ const photo = async () => {
   }
 };
 
+/* ---- backups: automatic list, backup codes and files ---- */
+const fmtTime = t => { try { return new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return new Date(t).toLocaleString(); } };
+const localDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const backupCode = () => 'ZEYSEZHAL-SAVE ' + JSON.stringify(snapshotData());
+const readCode = txt => { txt = String(txt || '').trim(); const i = txt.indexOf('{'); const s = i >= 0 ? parse(txt.slice(i)) : null; return validSave(s) ? s : null; };
+const describeSave = s => `${s.dolls.length} doll${s.dolls.length === 1 ? '' : 's'} (${s.dolls.map(d => esc(String(d.name || 'Doll'))).join(', ')})${(s.looks || []).length ? ` and ${s.looks.length} saved look${s.looks.length === 1 ? '' : 's'}` : ''}`;
+const useSave = (raw, reason) => {
+  addBackup(reason);
+  const keep = { importedClassic: state.importedClassic || raw.importedClassic, classicAsked: state.classicAsked || raw.classicAsked };
+  state = Object.assign(migrate(raw), keep);
+  hist.length = 0; fut.length = 0;
+  save('After restoring'); drawAll();
+};
+const drawBackups = (msg = '') => {
+  const list = readBackups(), c = classicSave();
+  openModal('Save & backups', `<div class="bk">${msg ? `<p class="ok">${msg}</p>` : ''}
+<p class="note" style="margin-top:0">Your dolls save themselves on this device after every change, and backups are made automatically. To keep them safe for good, or to move them to another phone, browser or link, copy a backup code or download a backup file.</p>
+<div class="actions"><button class="btn" data-act="bk-copy">Copy backup code</button><button class="btn alt" data-act="bk-file">Download backup file</button></div>
+<textarea id="bk-out" readonly hidden aria-label="Backup code"></textarea>
+<h3>Restore</h3>
+<p class="note">Paste a backup code, or choose a backup file. Your current dolls are backed up first, so nothing is lost.</p>
+<textarea id="bk-in" placeholder="Paste a backup code here" aria-label="Backup code to restore"></textarea>
+<div class="actions"><button class="btn" data-act="bk-restore">Restore</button><label class="btn alt" for="bk-filein">Choose file</label><input type="file" id="bk-filein" accept=".json,.txt,application/json,text/plain" hidden></div>
+${c ? `<h3>Dolls from the classic version</h3><p class="note">${describeSave(c)}. ${state.importedClassic ? 'They were brought back already; you can bring them back again.' : 'Bring them into this game; their outfits are matched to the closest hand-drawn clothes.'}</p><div class="actions"><button class="btn alt" data-act="classic-in">Bring them back</button></div>` : ''}
+<h3>Automatic backups</h3>
+${list.length ? list.map((b, i) => `<div class="bkrow"><span><b>${esc(fmtTime(b.t))}</b><small>${esc(b.reason || 'Automatic')}: ${describeSave(b.data)}</small></span><button class="chip" data-act="bk-auto" data-v="${i}">Restore</button></div>`).join('') : '<p class="note">None yet. They appear as you play.</p>'}
+</div>`);
+};
+const copyText = async (txt, el) => {
+  try { await navigator.clipboard.writeText(txt); return true; } catch (e) { if (el) { el.hidden = false; el.value = txt; el.focus(); el.select(); } return false; }
+};
+const downloadBackup = () => {
+  const txt = JSON.stringify(snapshotData(), null, 1), name = `zeysezhal-backup-${localDate()}.json`;
+  try {
+    const url = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return true;
+  } catch (e) { return false; }
+};
+
+/* ---- dolls from the classic (code-drawn) version, converted to the hand-drawn game ---- */
+const classicSave = () => { const s = parse(ls.get(CLASSIC_KEY)); return validSave(s) ? s : null; };
+const loadScript = src => new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+const classicCatalog = async () => { if (!Z.ITEMS) { try { await loadScript('js/clothes.js?v=4'); await loadScript('js/accessories.js?v=4'); } catch (e) { /* matched by colour alone */ } } return Z.ITEMS || null; };
+const rgb = h => { h = String(h || '').replace('#', ''); if (h.length === 3) h = h.replace(/./g, ch => ch + ch); const n = parseInt(h, 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const dist = (a, b) => { const x = rgb(a), y = rgb(b); return 0.3 * (x[0] - y[0]) ** 2 + 0.59 * (x[1] - y[1]) ** 2 + 0.11 * (x[2] - y[2]) ** 2; };
+const nearest = (list, hex, get) => list.reduce((best, it) => dist(get(it), hex) < dist(get(best), hex) ? it : best);
+const HAIR_MAP = { long: '8', waves: '6', bangs: '8', curtain: '6', bob: '1', lob: '4', pixie: '3', pony: '10', pigtails: '9', bun: '5', spacebuns: '5', halfup: '6', braid: '9', twinbraids: '9', afro: '7', curls: '7', boxbraids: '8', sidesweep: '4', short: '3' };
+const HAIR_HEX = { '': '#8b6a4c', dark: '#5a4030', black: '#2a2224', blonde: '#e7c87a', platinum: '#efe6d0', auburn: '#a8502c', copper: '#d0703a', pink: '#f0a0c8', lavender: '#c0a8f0', blue: '#6a9ae0' };
+const LIP_HEX = { '': '#c8505e', pink: '#f06aa0', coral: '#ff6f61', berry: '#9c2a5a', plum: '#6d2d6b', nude: '#d98f84' };
+const CLASSIC_CATS = { top: 'top', bottom: 'bottom', dress: 'dress', pjs: 'dress', outer: 'jacket', shoes: 'shoes', legwear: 'socks' };
+const convertClassic = (c, ITEMS) => {
+  const S = c.slots || {}, f = c.face || {}, hr = c.hair || {};
+  const lk = LOOK({ name: c.name || 'Doll' });
+  lk.skin = nearest(ART.skins, c.skin || '#f1c09e', s => s.avg).id;
+  lk.hair = { id: HAIR_MAP[hr.style] || '6', tint: nearest(HAIR.map(h => h.id), hr.color || '#3d2418', id => HAIR_HEX[id]) };
+  if (hr.style === 'bangs' || hr.style === 'bob') lk.bangs = { id: '5' };
+  lk.face = Object.assign(lk.face, f, { eyes: c.eyes || lk.face.eyes });
+  lk.fp = Object.assign(clone(FP_DEFAULT), {
+    eye: nearest(EYE_COLS, c.eyes || '#6b3e26', e => e.hex).id,
+    lip: nearest(LIP_TINTS.map(t => t.id), f.lip || '#d0516d', id => LIP_HEX[id]),
+    eyes: f.expr === 'wink' ? '4' : f.expr === 'happy' ? '2' : '1',
+    mouth: { grin: '4', happy: '4', pout: '6', wow: '7', calm: '1' }[f.expr] || '2',
+    decor: [...(f.blush ? ['1'] : []), ...(f.freckles ? ['7'] : [])]
+  });
+  lk.scene = Z.SCENE_BY[c.scene] ? c.scene : 'boutique';
+  const colourOf = slot => {
+    const s = S[slot]; if (!s || !s.id) return null;
+    const it = ITEMS && ITEMS[slot] && ITEMS[slot].find(i => i.id === s.id);
+    if (it && it.mermaid) return null;
+    return s.c || (it && it.c) || '#d9a0b8';
+  };
+  Object.entries(CLASSIC_CATS).forEach(([slot, cat]) => { const col = colourOf(slot); if (col && !lk[cat].id) lk[cat] = { id: nearest(C[cat].items, col, i => i.avg).id, tint: '' }; });
+  if (lk.dress.id) { lk.top = blank(); lk.bottom = blank(); }
+  if (S.tail && S.tail.id) { lk.mer = { id: 'classic', c: S.tail.c || '#0f9d6e', top: null, tc: '#ffd1e6' }; lk.bottom = blank(); lk.dress = blank(); }
+  const topIt = S.top && S.top.id && ITEMS && ITEMS.top && ITEMS.top.find(i => i.id === S.top.id);
+  if (topIt && topIt.mermaid) { lk.mer.top = S.top.id === 'scaletop' ? 'scales' : S.top.id === 'pearltop' ? 'pearls' : 'shells'; lk.mer.tc = S.top.c || topIt.c; }
+  const acc = [];
+  if (S.earrings && S.earrings.id) acc.push(S.earrings.id === 'pearls' ? 'c5' : 'c3');
+  if (S.necklace && S.necklace.id) acc.push(S.necklace.id === 'pearls' ? 'c6' : 'c8');
+  lk.acc = { ids: acc };
+  const hat = S.hat && S.hat.id;
+  lk.head = { id: hat === 'tiara' ? 'f18' : (hat === 'crown' || hat === 'shellcrown') ? 'f19' : (S.glasses && S.glasses.id) ? 'f15' : null };
+  const w = (S.wings && S.wings.id) || (S.extra && ['fairywings', 'angelwings', 'butterfly'].includes(S.extra.id) ? S.extra.id : null);
+  if (w) lk.wings = { id: w === 'butterfly' ? 'w2' : w === 'angelwings' ? 'w3' : 'w1', tint: '' };
+  lk.fromClassic = true;
+  return fixLook(lk);
+};
+const isUntouchedDefault = d => DEFAULTS().some(x => x.name === d.name && JSON.stringify(fixLook(clone(x))) === JSON.stringify(d));
+const bringBackClassic = async () => {
+  const c = classicSave(); if (!c) return null;
+  addBackup('Before bringing back the classic dolls');
+  const ITEMS = await classicCatalog();
+  const conv = c.dolls.map(d => convertClassic(d, ITEMS));
+  const looks = (Array.isArray(c.looks) ? c.looks : []).filter(l => l && l.look).map(l => ({ look: convertClassic(l.look, ITEMS), t: l.t || Date.now() }));
+  const all = [...conv, ...state.dolls.filter(d => !isUntouchedDefault(d))];
+  const extra = all.slice(MAX_DOLLS);
+  state.dolls = all.slice(0, MAX_DOLLS); state.cur = 0;
+  /* dolls that do not fit (6 at most) are kept as saved looks, so nothing is lost */
+  state.looks = [...extra.map(l => ({ look: l, t: Date.now() })), ...looks, ...state.looks].slice(0, 60);
+  state.importedClassic = true; state.classicAsked = true;
+  hist.length = 0; fut.length = 0;
+  save('After bringing back the classic dolls'); drawAll();
+  return { dolls: conv.length, extra: extra.length, looks: looks.length };
+};
+const askClassic = () => {
+  const c = classicSave();
+  if (!c || state.importedClassic || state.classicAsked) return;
+  openModal('Your dolls are safe', `<p style="margin-top:0">We found your dolls from the earlier version of zeysezhal: <b>${describeSave(c)}</b>.</p><p class="note">Bring them into the new hand-drawn game? Their hair, face and outfits are matched to the closest new pieces. They also stay in the classic game.</p><div class="actions"><button class="btn" data-act="classic-in">Bring them back</button><button class="btn alt" data-act="classic-skip">Not now</button></div>`);
+};
+
 /* ---- wiring ---- */
-const start = data => {
-  state = (data && Array.isArray(data.dolls) && data.dolls.length) ? clone(data) : (load() || { dolls: DEFAULTS(), cur: 0, looks: [] });
-  state.dolls.forEach(fixLook); state.looks = state.looks || [];
+const start = async data => {
+  if (validSave(data)) state = migrate(data);
+  else {
+    const got = await loadSave();
+    if (got) {
+      state = migrate(got.raw);
+      /* keep an untouched copy of anything that came from an older save before upgrading it */
+      if (got.src !== 'main' && got.src !== 'idb' || (got.raw.version || 1) < SAVE_VERSION) addBackup(got.src === 'backup' ? 'Recovered from a backup' : 'Before the update', got.raw);
+    } else state = { dolls: DEFAULTS(), cur: 0, looks: [] };
+  }
+  state.looks = state.looks || [];
   save();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* not supported */ }
+  addEventListener('pagehide', () => save());
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
   drawAll();
+  askClassic();
   $('pane').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act, b); });
   $('pane').addEventListener('change', e => { if (e.target.id === 'doll-name') { const v = e.target.value.trim().slice(0, 16); if (v && v !== cur().name) change(lk => { lk.name = v; }, { dolls: true, spark: false }); } });
   $('tabs').addEventListener('click', e => {
@@ -515,10 +722,28 @@ const start = data => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act, v = +b.dataset.v;
     if (a === 'close') closeModal();
-    if (a === 'savelook') { state.looks.unshift({ look: clone(cur()), t: Date.now() }); state.looks = state.looks.slice(0, 40); save(); drawLooks(); }
-    if (a === 'dellook') { state.looks.splice(v, 1); save(); drawLooks(); }
+    if (a === 'open-backups') drawBackups();
+    if (a === 'savelook') { state.looks.unshift({ look: clone(cur()), t: Date.now() }); state.looks = state.looks.slice(0, 60); save(); drawLooks(); }
+    if (a === 'dellook') { addBackup('Before deleting a saved look'); state.looks.splice(v, 1); save(); drawLooks(); }
+    if (a === 'bk-copy') copyText(backupCode(), $('bk-out')).then(ok => { if (ok) b.textContent = 'Copied! Keep it somewhere safe'; });
+    if (a === 'bk-file') { if (!downloadBackup()) copyText(backupCode(), $('bk-out')); }
+    if (a === 'bk-restore') {
+      const raw = readCode($('bk-in').value);
+      if (!raw) { $('bk-in').setCustomValidity('That does not look like a zeysezhal backup'); $('bk-in').reportValidity(); return; }
+      useSave(raw, 'Before restoring a backup code'); drawBackups(`Restored ${describeSave(raw)}.`);
+    }
+    if (a === 'bk-auto') { const bk = readBackups()[v]; if (bk) { useSave(bk.data, 'Before restoring an automatic backup'); drawBackups(`Restored the backup from ${esc(fmtTime(bk.t))}.`); } }
+    if (a === 'classic-in') bringBackClassic().then(r => { if (r) drawBackups(`Welcome back! ${r.dolls} doll${r.dolls === 1 ? ' is' : 's are'} here again${r.extra ? `; ${r.extra} more ${r.extra === 1 ? 'is' : 'are'} kept in Saved looks, because 6 dolls fit at once` : ''}.`); });
+    if (a === 'classic-skip') { state.classicAsked = true; save(); closeModal(); }
     if (a === 'wear' && state.looks[v]) { const L = clone(state.looks[v].look); change(lk => { const name = lk.name; Object.assign(lk, L, { name }); fixLook(lk); }, { dolls: true }); closeModal(); }
   });
+  modal.addEventListener('change', e => {
+    if (e.target.id !== 'bk-filein' || !e.target.files[0]) return;
+    const rd = new FileReader();
+    rd.onload = () => { const box = $('bk-in'); box.value = String(rd.result || ''); const raw = readCode(box.value); box.setCustomValidity(''); if (raw) $('bk-in').insertAdjacentHTML('beforebegin', `<p class="ok">File read: ${describeSave(raw)}. Press Restore to use it.</p>`); };
+    rd.readAsText(e.target.files[0]);
+  });
+  modal.addEventListener('input', e => { if (e.target.id === 'bk-in') e.target.setCustomValidity(''); });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && $('app').classList.contains('showing')) $('app').classList.remove('showing');
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.target.closest('input')) { e.preventDefault(); e.shiftKey ? restore(fut, hist) : restore(hist, fut); }
