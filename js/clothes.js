@@ -88,13 +88,13 @@ T.skirt = o => {
   pts.push(...T.hem(L(o.hw), hem, o.hemType, o.amp, o.curve));
   return Z.mirror(pts);
 };
+/* fabric folds: a crease line with a soft shadow on one side and a light edge on the other */
 T.folds = (wY, hem, wHW, hHW, n = 3, c) => {
   let d = '';
-  for (let i = 1; i <= n; i++) {
-    const k = i / (n + 1);
-    for (const s of [-1, 1]) d += `M${150 + s * wHW * k * 0.8},${wY + 24}Q${150 + s * (wHW + (hHW - wHW) * 0.5) * k},${(wY + hem) / 2} ${150 + s * hHW * k * 0.9},${hem - 6}`;
-  }
-  return Z.line(d, c, 1.2, 'opacity=".5"');
+  const fold = (dx, i, s) => { const k = i / (n + 1); return `M${150 + s * wHW * k * 0.8 + dx * 0.4},${wY + 24}Q${150 + s * (wHW + (hHW - wHW) * 0.5) * k + dx},${(wY + hem) / 2} ${150 + s * hHW * k * 0.9 + dx * 1.4},${hem - 6}`; };
+  let sh = '', lt = '';
+  for (let i = 1; i <= n; i++) for (const s of [-1, 1]) { d += fold(0, i, s); sh += fold(3, i, s); lt += fold(-2, i, s); }
+  return Z.line(sh, '#3c1652', 6, 'opacity=".08"') + Z.line(lt, '#ffffff', 1.4, 'opacity=".35"') + Z.line(d, c, 1.2, 'opacity=".55"');
 };
 /* trousers: fit skinny | straight | wide | flare | jogger */
 T.pants = o => {
@@ -193,8 +193,8 @@ add('top', [
 
 add('bottom', [
   { id: 'mini', name: 'Mini skirt', c: '#22202a', draw: g => g.fab([T.skirt({ hem: 356, hw: 55 })]) + g.fab([T.band(262, 270, 2.4)]) },
-  { id: 'pleated', name: 'Pleated skirt', c: '#1f2e63', draw: g => g.fab([T.skirt({ hem: 392, hw: 64, hemType: 'zigzag', amp: 2.5 })]) + g.fab([T.band(262, 270, 2.4)]) + g.det('M132,272 L121,388 M141,272 L136,390 M150,272 L150,392 M159,272 L164,390 M168,272 L179,388 M124,272 L106,386 M176,272 L194,386', 1.1) },
-  { id: 'tutu', name: 'Tutu', c: '#ffd1e6', draw: g => tutu(g, 262, 360, 80) + g.fab([T.band(260, 270, 2.4)]) },
+  { id: 'pleated', name: 'Pleated skirt', c: '#1f2e63', draw: g => g.fab([T.skirt({ hem: 392, hw: 64, hemType: 'zigzag', amp: 2.5 })]) + T.folds(270, 392, 28, 64, 2, Z.detail(g.c)) + g.fab([T.band(262, 270, 2.4)]) + g.det('M132,272 L121,388 M141,272 L136,390 M150,272 L150,392 M159,272 L164,390 M168,272 L179,388 M124,272 L106,386 M176,272 L194,386', 1.1) },
+  { id: 'tutu', name: 'Tutu', c: '#ffd1e6', draw: g => tutu(g, 262, 360, 80) + T.folds(266, 360, 30, 78, 3, Z.detail(g.c)) + g.fab([T.band(260, 270, 2.4)]) },
   { id: 'pencil', name: 'Pencil skirt', c: '#d6247a', draw: g => g.fab([T.skirt({ hem: 472, hw: 33, kind: 'pencil' })]) + g.fab([T.band(262, 270, 2.4)]) + g.det('M162,446 L162,472', 1.2) },
   { id: 'aline', name: 'Midi skirt', c: '#e8b923', draw: g => g.fab([T.skirt({ hem: 500, hw: 70, hemType: 'wave', amp: 3 })]) + g.fab([T.band(262, 270, 2.4)]) + T.folds(262, 500, 28, 70, 3, Z.detail(g.c)) },
   { id: 'maxi', name: 'Maxi skirt', c: '#13a8a8', draw: g => g.fab([T.skirt({ hem: 656, hw: 82, hemType: 'wave', amp: 4 })]) + T.folds(262, 656, 28, 82, 4, Z.detail(g.c)) },
@@ -221,9 +221,9 @@ add('dress', [
   { id: 'mermaid', name: 'Mermaid gown', c: '#13a8a8', p: 'sparkle', pc: '#9ff0d8', draw: g => g.fab([T.skirt({ wY: 294, hem: 698, hw: 96, kind: 'mermaid', knee: 474, hemType: 'wave', amp: 5 })]) + g.det('M126,488 Q116,580 86,690 M174,488 Q184,580 214,690 M150,490 L150,696 M118,520 Q150,530 182,520', 1.1) + g.fab([T.torso({ top: 'strapless', ty: 204, hem: 300, e: 1.2 })]) },
   { id: 'slip', name: 'Slip dress', c: '#e0b84f', draw: g => g.fab([T.skirt({ hem: 506, hw: 50, hemType: 'straight', curve: 4 })]) + g.fab([T.torso({ top: 'strapless', ty: 206, sweet: true, hem: 270, e: 2 })]) + Z.line('M122,204 L127,158 M178,204 L173,158', Z.outline(g.c), 3) + Z.line('M122,204 L127,158 M178,204 L173,158', g.c, 1.6) + T.folds(266, 506, 26, 50, 2, Z.detail(g.c)) },
   { id: 'party', name: 'Party dress', c: '#ff3d9a', draw: g => tutu(g, 264, 372, 82) + g.fab([T.torso({ top: 'strapless', ty: 203, sweet: true, hem: 270, e: 1.4 })]) + bow(150, 268, 7, g.c2 === g.c ? '#ffffff' : g.c2) },
-  { id: 'wrapdress', name: 'Wrap dress', c: '#e3263b', p: 'dots', pc: '#ffffff', draw: g => g.fab([T.skirt({ hem: 480, hw: 64, hemType: 'straight', curve: 6 })]) + g.fab([...T.sleeves(42, { e: 3, flare: 8, fs: 6 }), T.torso({ neck: 'v', n: 13, depth: 224, hem: 270, e: 2.5 })]) + g.det('M150,224 L124,268 M124,268 Q140,380 120,482', 1.2) + bow(122, 266, 6, g.c) },
+  { id: 'wrapdress', name: 'Wrap dress', c: '#e3263b', p: 'dots', pc: '#ffffff', draw: g => g.fab([T.skirt({ hem: 480, hw: 64, hemType: 'straight', curve: 6 })]) + T.folds(262, 480, 28, 64, 2, Z.detail(g.c)) + g.fab([...T.sleeves(42, { e: 3, flare: 8, fs: 6 }), T.torso({ neck: 'v', n: 13, depth: 224, hem: 270, e: 2.5 })]) + g.det('M150,224 L124,268 M124,268 Q140,380 120,482', 1.2) + bow(122, 266, 6, g.c) },
   { id: 'shirtdress', name: 'Shirt dress', c: '#8fd3ff', p: 'stripes', pc: '#ffffff', draw: g => g.fab([T.skirt({ hem: 432, hw: 60 })]) + g.fab([...T.sleeves(52, { e: 3 }), T.torso({ neck: 'v', n: 12, depth: 180, hem: 270, e: 3 })]) + g.fab(collar()) + g.fab([T.band(260, 272, 3.2)], { color: '#8a5a3b', noPat: true }) + buttons(150, [194, 220, 246, 290, 320, 350, 380], '#fff', 2) },
-  { id: 'babydoll', name: 'Babydoll', c: '#ffd1e6', p: 'hearts', pc: '#ff3d9a', draw: g => g.fab([T.skirt({ wY: 230, hem: 382, hw: 74, kind: 'full', hemType: 'scallop', amp: 4, pow: 1.6, e: 3 })]) + g.fab([...T.sleeves(52, { e: 3, puff: 8 }), T.torso({ neck: 'square', n: 20, depth: 190, hem: 236, e: 2 })]) + bow(150, 234, 7, g.c2 === g.c ? '#ff3d9a' : g.c2) },
+  { id: 'babydoll', name: 'Babydoll', c: '#ffd1e6', p: 'hearts', pc: '#ff3d9a', draw: g => g.fab([T.skirt({ wY: 230, hem: 382, hw: 74, kind: 'full', hemType: 'scallop', amp: 4, pow: 1.6, e: 3 })]) + T.folds(236, 382, 30, 74, 3, Z.detail(g.c)) + g.fab([...T.sleeves(52, { e: 3, puff: 8 }), T.torso({ neck: 'square', n: 20, depth: 190, hem: 236, e: 2 })]) + bow(150, 234, 7, g.c2 === g.c ? '#ff3d9a' : g.c2) },
   { id: 'princess', name: 'Princess gown', c: '#8fd3ff', p: 'sparkle', pc: '#ffffff', draw: g => g.fab([T.skirt({ wY: 266, hem: 696, hw: 128, kind: 'full', pow: 2.4, hemType: 'wave', amp: 4 })], { color: g.c2 === g.c ? Z.shade(g.c, 0.5) : g.c2, noPat: true }) + g.fab([Z.path(Z.mirror([[150, 264], [L(28), 264, 'c'], [L(60), 400], [L(96), 560], [L(126), 694, 'c'], [L(110), 700], [L(90), 690], [L(70), 694], [L(46), 690], [L(36), 600], [L(26), 480], [L(14), 360], [150, 276, 'c']]))]) + g.fab([...T.sleeves(52, { u0: 14, e: 4, puff: 9 }), T.torso({ top: 'off', ty: 190, hem: 272, curve: 10, e: 1.6 })]) + g.fab([ruffleBand(183, 200, 90)]) },
   { id: 'bodycon', name: 'Bodycon', c: '#22202a', p: 'sparkle', pc: '#e0b84f', draw: g => g.fab([T.skirt({ wY: 294, hem: 392, hw: 35, kind: 'pencil', e: 1.4 }), ...T.sleeves(166, { e: 1.6 }), T.torso({ neck: 'round', n: 14, depth: 164, hem: 300, e: 1.4 })]) },
   { id: 'tieredmaxi', name: 'Boho maxi', c: '#ffb38a', p: 'flowers', pc: '#ffffff', draw: g => tiers(g, 262, [380, 520, 662], [62, 78, 94]) + g.fab([T.torso({ top: 'strapless', ty: 206, hem: 268, e: 2 })]) + Z.line('M124,206 L127,158 M176,206 L173,158', Z.outline(g.c), 2.6) + Z.line('M124,206 L127,158 M176,206 L173,158', g.c, 1.4) },
@@ -326,7 +326,7 @@ add('pjs', [
 ]);
 
 /* ---- mermaid tails: they replace the legs and feet ---- */
-const tailBody = (o = {}) => { const e = 2, wY = 262, nar = o.narrow || 23.5; return Z.mirror([[150, wY], [L(B.tHW(wY) + e), wY, 'c'], [L(B.tHW(290) + e + 1), 290], [L(45.5), 322], [L(44), 360], [L(40.5), 410], [L(35.5), 460], [L(32.5), 510], [L(29), 560], [L(25.5), 600], [L(nar), 624], [L(nar - 6), 636], [150, 640]]); };
+const tailBody = (o = {}) => { const e = 2, wY = 262, nar = o.narrow || 23.5; return Z.mirror([[150, wY], [L(B.tHW(wY) + e), wY, 'c'], [L(B.tHW(290) + e + 1), 290], [L(45.5), 322], [L(44), 360], [L(40.5), 410], [L(35.5), 460], [L(33), 510], [L(30.5), 560], [L(26.5), 600], [L(nar), 624], [L(nar - 6), 636], [150, 640]]); };
 const FINS = {
   classic: [[150, 612], [L(18), 616], [L(28), 640], [L(46), 674], [L(62), 706, 'c'], [L(46), 703], [L(32), 708], [L(18), 699], [150, 688, 'c']],
   flowy: [[150, 612], [L(18), 616], [L(32), 642], [L(58), 680], [L(82), 714, 'c'], [L(64), 707], [L(50), 716], [L(34), 707], [L(18), 714], [150, 697, 'c']],

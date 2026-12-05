@@ -4,6 +4,8 @@
 const Z = window.Z, B = Z.B = {};
 const L = hw => 150 - hw;
 B.L = L;
+const SKIN_SH = { shadow: '#b8475f' };
+B.SKIN_SH = SKIN_SH;
 
 /* torso half-width at height y, and a boxier version for loose garments */
 B.tHW = y => Z.keys([[178, 47], [188, 45.5], [200, 39.5], [213, 41.5], [232, 36.5], [265, 26], [295, 35], [322, 43], [342, 42.5]], y);
@@ -12,7 +14,7 @@ B.boxHW = y => Z.keys([[188, 45.5], [215, 43], [265, 40], [322, 44]], y);
 B.sY = hw => Z.keys([[8, 150], [16, 155.5], [22, 159.5], [30, 163.5], [38, 167.5], [44, 171.5], [47.5, 177], [48, 184]], hw);
 /* left leg: centre x and half-width at height y */
 B.legC = y => Z.keys([[320, 127.5], [486, 131], [630, 136]], y);
-B.legHW = y => Z.keys([[320, 22.5], [345, 21.5], [360, 20.2], [420, 16], [470, 11.6], [495, 11.6], [530, 12.8], [590, 8.6], [628, 6]], y);
+B.legHW = y => Z.keys([[320, 23.6], [345, 22.8], [360, 21.6], [420, 17.4], [472, 12.8], [492, 12.8], [528, 14.6], [560, 12.6], [596, 9.2], [628, 6.6]], y);
 
 /* left arm: polyline shoulder > elbow > wrist > fingertips, measured in px along its length */
 const AP = [[106, 184], [93, 272], [86, 350], [84.6, 388]];
@@ -35,7 +37,7 @@ B.armAt = u => {
   const n = Math.hypot(tx, ty); tx /= n; ty /= n;
   return { x, y, tx, ty, nx: -ty, ny: tx };
 };
-B.armHW = u => Z.keys([[0, 12.5], [25, 11.2], [75, 8.7], [95, 9.3], [130, 7.8], [166, 6], [175, 6.8], [188, 7.6], [198, 6.4], [205, 3.5]], u);
+B.armHW = u => Z.keys([[0, 13], [25, 12], [75, 9.6], [95, 10.2], [130, 8.5], [166, 6.4], [175, 7.2], [188, 8], [198, 6.8], [205, 3.8]], u);
 
 /* a tube following the left arm from u0 to u1, half-width hw(u) */
 B.tube = (u0, u1, hw, o = {}) => {
@@ -107,7 +109,7 @@ B.drawBody = lk => {
   const arm = B.tube(0, B.ARM + 1, B.armHW, { round: 1 });
   const leg = B.legSkin();
   const shapes = [Z.path(arm), Z.path(Z.flip(arm)), Z.path(leg), Z.path(Z.flip(leg)), Z.path(B.torsoSkin)];
-  let m = Z.solid(shapes, s, ol);
+  let m = Z.solid(shapes, s, ol, SKIN_SH);
   const th = B.thumb();
   m += `<path d="${th}" fill="${s}" stroke="${ol}" stroke-width="1"/>` + Z.flipD(`<path d="${th}" fill="${s}" stroke="${ol}" stroke-width="1"/>`);
   m += `<g fill="none" stroke="${dk}" stroke-width="1.1" stroke-linecap="round" opacity=".55">
@@ -121,7 +123,7 @@ B.redrawHand = (lk, id) => {
   const a = B.armAt(172), big = 60;
   const clip = Z.poly([[a.x + a.nx * big, a.y + a.ny * big], [a.x - a.nx * big, a.y - a.ny * big], [a.x - a.nx * big + a.tx * big, a.y - a.ny * big + a.ty * big], [a.x + a.nx * big + a.tx * big, a.y + a.ny * big + a.ty * big]]);
   const th = B.thumb();
-  return `<clipPath id="${id}-hc"><path d="${clip}"/></clipPath><g clip-path="url(#${id}-hc)">${Z.solid([Z.path(B.tube(160, B.ARM + 1, B.armHW, { round: 1, cap: false }))], s, ol)}<path d="${th}" fill="${s}" stroke="${ol}" stroke-width="1"/></g>`;
+  return `<clipPath id="${id}-hc"><path d="${clip}"/></clipPath><g clip-path="url(#${id}-hc)">${Z.solid([Z.path(B.tube(160, B.ARM + 1, B.armHW, { round: 1, cap: false }))], s, ol, SKIN_SH)}<path d="${th}" fill="${s}" stroke="${ol}" stroke-width="1"/></g>`;
 };
 
 /* lower arms drawn again over a wide skirt so the hands hang in front of it */
@@ -130,7 +132,7 @@ B.redrawArms = (lk, id, u0 = 70) => {
   const a = B.armAt(u0), big = 90;
   const clip = Z.poly([[a.x + a.nx * big, a.y + a.ny * big], [a.x - a.nx * big, a.y - a.ny * big], [a.x - a.nx * big + a.tx * big * 3, a.y - a.ny * big + a.ty * big * 3], [a.x + a.nx * big + a.tx * big * 3, a.y + a.ny * big + a.ty * big * 3]]);
   const th = B.thumb();
-  const one = k => `<clipPath id="${id}-ac${k}"><path d="${clip}"/></clipPath><g clip-path="url(#${id}-ac${k})">${Z.solid([Z.path(B.tube(u0 - 12, B.ARM + 1, B.armHW, { round: 1, cap: false }))], s, ol)}<path d="${th}" fill="${s}" stroke="${ol}" stroke-width="1"/></g>`;
+  const one = k => `<clipPath id="${id}-ac${k}"><path d="${clip}"/></clipPath><g clip-path="url(#${id}-ac${k})">${Z.solid([Z.path(B.tube(u0 - 12, B.ARM + 1, B.armHW, { round: 1, cap: false }))], s, ol, SKIN_SH)}<path d="${th}" fill="${s}" stroke="${ol}" stroke-width="1"/></g>`;
   return one('l') + Z.flipD(one('r'));
 };
 
@@ -145,7 +147,7 @@ B.underwear = lk => {
 B.drawHead = lk => {
   const s = lk.skin, ol = Z.shade(s, -0.42), dk = Z.shade(s, -0.3);
   const ear = Z.path(EAR);
-  let m = Z.solid([ear, Z.path(Z.flip(EAR)), Z.path(B.headPts)], s, ol);
+  let m = Z.solid([ear, Z.path(Z.flip(EAR)), Z.path(B.headPts)], s, ol, SKIN_SH);
   m += `<g fill="none" stroke="${dk}" stroke-width="1" opacity=".6"><path d="M114,99 q-3,3 0,8"/><path d="M186,99 q3,3 0,8"/></g>`;
   return m + B.face(lk);
 };
@@ -159,20 +161,26 @@ B.face = lk => {
   const up = ex === 'wow' ? -3 : 0;
   let m = '';
   /* blush & freckles */
-  if (F.blush) m += `<g fill="${F.blush}"><ellipse cx="127.5" cy="116" rx="8.5" ry="5" opacity=".16"/><ellipse cx="127.5" cy="116" rx="5.6" ry="3.2" opacity=".24"/><ellipse cx="172.5" cy="116" rx="8.5" ry="5" opacity=".16"/><ellipse cx="172.5" cy="116" rx="5.6" ry="3.2" opacity=".24"/></g>`;
+  if (F.blush) { const b = `<g fill="${F.blush}">${[[10, 6, 0.08], [8, 4.8, 0.1], [6, 3.6, 0.12], [3.8, 2.3, 0.14]].map(([rx, ry, o]) => `<ellipse cx="127" cy="116.5" rx="${rx}" ry="${ry}" opacity="${o}"/>`).join('')}<path d="M122,114.5 l1.6,1.6 M125,113.8 l1.6,1.6" stroke="#fff" stroke-width=".8" opacity=".55" stroke-linecap="round"/></g>`; m += b + Z.flipD(b); }
   if (F.freckles) m += `<g fill="${Z.shade(s, -0.35)}" opacity=".55">${[[124, 111], [128, 114], [132, 111.5], [126, 117], [131, 116], [176, 111], [172, 114], [168, 111.5], [174, 117], [169, 116], [142, 112], [158, 112]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r=".75"/>`).join('')}</g>`;
   if (F.mole) m += `<circle cx="161.5" cy="123.5" r="1" fill="${Z.shade(s, -0.55)}"/>`;
   /* eyes */
-  const open = (sh) => `${sh ? `<path d="M125.2,99.5 Q136,86.5 147.2,98.4 Q136,93.6 125.2,99.5Z" fill="${sh}" opacity=".7"/>` : ''}
-<path d="M127.5,96.2 Q136,88.6 145.2,95.3" fill="none" stroke="${skd}" stroke-width=".9" opacity=".55"/>
-<path d="M126.6,100.6 Q136.2,92.6 145.6,99.4 Q136.4,106.4 126.6,100.6Z" fill="#fff"/>
-<circle cx="136.4" cy="99.9" r="4.9" fill="${eye}" stroke="${Z.shade(eye, -0.45)}" stroke-width=".9"/>
-<circle cx="136.4" cy="101.6" r="2.8" fill="${Z.shade(eye, 0.35)}" opacity=".5"/>
-<circle cx="136.4" cy="99.9" r="2.2" fill="#1d0f17"/>
-<circle cx="138.3" cy="98" r="1.5" fill="#fff"/><circle cx="134.7" cy="101.9" r=".7" fill="#fff"/>
-<path d="M126,100.8 Q136,91.4 146,99.2" fill="none" stroke="${lash}" stroke-width="2.3" stroke-linecap="round"/>
-<path d="M127.4,99.6 L123.2,97.2 M129,97.5 l-3.4,-2.6 M131.6,95.6 l-2.4,-3.2 M134.4,94.6 l-1.3,-3.2" fill="none" stroke="${lash}" stroke-width="1.25" stroke-linecap="round"/>
-<path d="M128.6,102.8 Q136.5,107 144.6,101.8" fill="none" stroke="${skd}" stroke-width=".8" opacity=".6"/>`;
+  /* an open eye: soft shadow, crease, white with lid shadow, layered iris, tapered lash line */
+  const open = (sh) => `${sh ? `<path d="M124.6,99.8 Q136,85 147.8,98.4 Q136,92.8 124.6,99.8Z" fill="${sh}" opacity=".45"/><path d="M125.6,99.6 Q136,89.6 146.8,98.6 Q136,94.6 125.6,99.6Z" fill="${sh}" opacity=".5"/>` : ''}
+<path d="M127.2,95.6 Q136,87.8 145.6,94.8" fill="none" stroke="${skd}" stroke-width="1" opacity=".55"/>
+<path d="M126.4,100.8 Q136.2,92.2 145.8,99.4 Q136.6,107 126.4,100.8Z" fill="#fff"/>
+<circle cx="136.4" cy="100.2" r="5.3" fill="${eye}"/>
+<path d="M131.4,101.4 a5.1,5.1 0 0,0 10,0 a5.6,3.4 0 0,1 -10,0Z" fill="${Z.shade(eye, 0.45)}" opacity=".75"/>
+<path d="M131.2,99.2 a5.3,5.3 0 0,1 10.4,0 Q136.4,96.8 131.2,99.2Z" fill="${Z.shade(eye, -0.45)}" opacity=".7"/>
+<circle cx="136.4" cy="100.2" r="5.3" fill="none" stroke="${Z.shade(eye, -0.5)}" stroke-width=".9"/>
+<circle cx="136.4" cy="100.4" r="2.3" fill="#1d0f17"/>
+<circle cx="138.6" cy="98.1" r="1.7" fill="#fff"/><circle cx="134.4" cy="102.4" r=".8" fill="#fff"/><circle cx="139.4" cy="102" r=".45" fill="#fff" opacity=".8"/>
+<path d="M126.8,101.6 Q136.2,93.6 145.6,99.6 Q136.2,95.4 127.4,102.4Z" fill="${skd}" opacity=".18"/>
+<path d="M125.4,101.4 Q135.6,90.2 146.6,98.6 Q136,92.6 126.6,102.2Z" fill="${lash}"/>
+<path d="M125.6,101.2 L121,97.4 L126.8,99.8Z" fill="${lash}"/>
+<path d="M127.6,98.8 q-2.6,-1.4 -4.2,-4 M130,96.6 q-2,-1.8 -2.8,-4.6 M132.8,95.2 q-1.2,-2 -1.4,-4.8 M135.8,94.4 q-.4,-2.2 0,-4.4" fill="none" stroke="${lash}" stroke-width="1.1" stroke-linecap="round"/>
+<path d="M128.8,103.2 Q136.6,107.4 144.6,102" fill="none" stroke="${skd}" stroke-width=".9" opacity=".7"/>
+<path d="M130,104.4 l-1.4,1.8 M132.6,105.4 l-.9,2" fill="none" stroke="${lash}" stroke-width=".8" stroke-linecap="round" opacity=".8"/>`;
   const shut = (sh) => `${sh ? `<path d="M125.2,99.5 Q136,88 147.2,98.4 Q136,95 125.2,99.5Z" fill="${sh}" opacity=".7"/>` : ''}
 <path d="M126.5,99.2 Q136,105.2 145.6,99" fill="none" stroke="${lash}" stroke-width="2.2" stroke-linecap="round"/>
 <path d="M128.2,101 l-3.2,2 M130.8,102.6 l-2,2.8" fill="none" stroke="${lash}" stroke-width="1.2" stroke-linecap="round"/>`;
@@ -180,10 +188,10 @@ B.face = lk => {
   const rightEye = (ex === 'happy' || ex === 'wink') ? shut(F.shadow) : open(F.shadow);
   m += `<g>${leftEye}</g>` + Z.flipD(rightEye);
   /* brows */
-  const bw = `<path d="M126.5,${88.6 + up} Q134,${82.6 + up} 144.2,${86.4 + up}" fill="none" stroke="${brow}" stroke-width="2.4" stroke-linecap="round"/>`;
+  const bw = `<path d="M125.8,${89.6 + up} Q133.6,${81.6 + up} 144.8,${85.8 + up} Q134,${84.4 + up} 126.6,${91 + up}Z" fill="${brow}"/>`;
   m += bw + Z.flipD(bw);
-  /* nose */
-  m += `<path d="M149.4,110.5 Q152.4,116.4 148.6,118.6" fill="none" stroke="${skd}" stroke-width="1.2" stroke-linecap="round" opacity=".7"/><ellipse cx="150" cy="115" rx="1.6" ry="3.4" fill="#fff" opacity=".18"/>`;
+  /* nose: a soft side shadow, the tip, and a highlight on the bridge */
+  m += `<path d="M150.6,104 Q152.8,112 151.4,117" fill="none" stroke="${skd}" stroke-width="2.2" stroke-linecap="round" opacity=".14"/><path d="M146.6,118.4 Q150,120.4 153.4,118.4" fill="none" stroke="${skd}" stroke-width="1.2" stroke-linecap="round" opacity=".6"/><path d="M151.2,112.6 Q152.6,116.2 150.4,117.6" fill="none" stroke="${skd}" stroke-width="1" stroke-linecap="round" opacity=".55"/><ellipse cx="149.2" cy="113" rx="1.3" ry="3.4" fill="#fff" opacity=".28"/>`;
   /* mouth */
   const hi = `<ellipse cx="152" cy="130.8" rx="2.6" ry="1" fill="#fff" opacity=".45"/>`;
   if (ex === 'grin' || ex === 'happy') {

@@ -131,7 +131,7 @@ const hairSolid = (ds, hc, id, key, o = {}) => {
   const clipId = `${id}-h${key}`;
   const p = ds.map(d => `<path d="${d}"/>`).join('');
   let m = `<clipPath id="${clipId}">${p}</clipPath>`;
-  m += Z.solid(ds, hc, ol, { sw: 2.6 });
+  m += Z.solid(ds, hc, ol, { sw: 2.6 }) + `<g fill="url(#zg-hairv)">${p}</g>`;
   let tex = '';
   if (o.curly) {
     const r = Z.rng(7); for (let i = 0; i < 70; i++) { const x = 70 + r() * 160, y = 15 + r() * (key === 'b' ? 300 : 200); tex += `M${x.toFixed(1)},${y.toFixed(1)}a4,4 0 1,1 4,4`; }
@@ -140,24 +140,27 @@ const hairSolid = (ds, hc, id, key, o = {}) => {
     let d = ''; for (let x = 90; x <= 210; x += 7) for (let y = 40; y < 340; y += 7) d += `M${x - 2.6},${y}l2.6,2.6l2.6,-2.6`;
     tex = `<path d="${d}" fill="none" stroke="${st}" stroke-width=".9" opacity=".75"/>`;
   } else {
-    let d = '';
+    /* strands flow from the parting; dark strands give depth, light ones catch the light */
+    let d = '', dl = '';
     const part = o.part || [150, 44];
-    for (let k = 0; k < 9; k++) {
-      const side = k % 2 ? 1 : -1, j = Math.floor(k / 2);
-      const ex = 150 + side * (18 + j * 9), ey = 110 + j * 52;
-      d += `M${part[0]},${part[1]}Q${150 + side * (44 + j * 5)},${60 + j * 6} ${ex + side * 32},${ey}`;
+    for (let k = 0; k < 16; k++) {
+      const side = k % 2 ? 1 : -1, j = Math.floor(k / 2), w = (k * 7) % 5;
+      const ex = 150 + side * (12 + j * 6.5 + w), ey = 96 + j * 30;
+      const c = `M${part[0] + side * (k % 3)},${part[1]}Q${150 + side * (40 + j * 3.5)},${58 + j * 5} ${ex + side * 30},${ey}`;
+      if (k % 3 === 2) dl += c; else d += c;
     }
-    if (key === 'b') for (let x = -4; x <= 4; x++) d += `M${150 + x * 7},40Q${150 + x * 13},150 ${150 + x * 12.5},340`;
-    tex = `<path d="${d}" fill="none" stroke="${st}" stroke-width="1.1" opacity=".55"/>`;
+    if (key === 'b') for (let x = -6; x <= 6; x++) d += `M${150 + x * 5},40Q${150 + x * 10},150 ${150 + x * 9.5 + (x % 2) * 3},340`;
+    tex = `<path d="${d}" fill="none" stroke="${st}" stroke-width="1" opacity=".55"/><path d="${dl}" fill="none" stroke="${hl}" stroke-width=".9" opacity=".45"/>`;
     if (o.lines) tex += `<path d="${o.lines}" fill="none" stroke="${st}" stroke-width="1.2" opacity=".7"/>`;
-    if (key === 'f') tex += `<path d="M112,74 Q124,52 150,48 Q176,52 188,74" fill="none" stroke="${hl}" stroke-width="5" opacity=".38" stroke-linecap="round"/>`;
+    if (key === 'f') tex += `<path d="M110,78 Q122,52 150,47 Q178,52 190,78" fill="none" stroke="${hl}" stroke-width="7" opacity=".26" stroke-linecap="round"/><path d="M116,70 Q128,54 146,51 M156,51 Q172,54 184,70" fill="none" stroke="#fff" stroke-width="1.6" opacity=".5" stroke-linecap="round"/>`;
+    if (key === 'b') tex += `<path d="M96,132 Q150,112 204,132" fill="none" stroke="${hl}" stroke-width="9" opacity=".18" stroke-linecap="round"/>`;
   }
   return m + `<g clip-path="url(#${clipId})">${tex}</g>`;
 };
 
 Z.drawHairBack = (lk, id) => {
   const st = Z.HAIR_BY[lk.hair.style] || Z.HAIR[0];
-  return hairSolid(st.back(), lk.hair.color, id, 'b', { curly: st.curly, texture: st.texture, lines: st.id === 'bun' || st.id === 'spacebuns' ? st.lines : null });
+  return hairSolid(st.back(), Z.shade(lk.hair.color, -0.14), id, 'b', { curly: st.curly, texture: st.texture, lines: st.id === 'bun' || st.id === 'spacebuns' ? st.lines : null });
 };
 Z.drawHairFront = (lk, id) => {
   const st = Z.HAIR_BY[lk.hair.style] || Z.HAIR[0], hc = lk.hair.color;

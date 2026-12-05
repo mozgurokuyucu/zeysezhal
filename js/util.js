@@ -69,13 +69,24 @@ Z.rng = seed => { let s = seed % 2147483647; if (s <= 0) s += 2147483646; return
 Z.esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* two-pass fill: outline only on the outside of a group of overlapping shapes */
+/* Each piece also gets cel shading with light from the top left: a shadow band on the
+   lower-right edge and a thin highlight on the upper-left edge. Both are masks made from
+   the shape minus a shifted copy of itself, so they follow any outline. */
+let celId = 0;
 Z.solid = (ds, fill, ol, o = {}) => {
   const p = ds.filter(Boolean).map(d => `<path d="${d}"/>`).join('');
   if (!p) return '';
   const op = o.op != null ? ` opacity="${o.op}"` : '';
-  let m = `<g${op}><g fill="${fill}" stroke="${ol}" stroke-width="${o.sw || 2.6}" stroke-linejoin="round">${p}</g><g fill="${fill}">${p}</g>`;
+  let m = `<g${op}><g fill="${fill}" stroke="${ol}" stroke-width="${o.sw || 3}" stroke-linejoin="round">${p}</g><g fill="${fill}">${p}</g>`;
   if (o.pat) m += `<g fill="url(#${o.pat})">${p}</g>`;
-  if (o.shade !== false) m += `<g fill="url(#zg-shade)">${p}</g>`;
+  if (o.shade !== false) {
+    const id = `cel${(++celId).toString(36)}`, d = o.cel || 5.5, dark = Z.lum(fill) < 0.2;
+    m += `<mask id="${id}s"><g fill="#fff">${p}</g><g fill="#000" transform="translate(${-d} ${-d * 0.75})">${p}</g></mask>` +
+      `<mask id="${id}h"><g fill="#fff">${p}</g><g fill="#000" transform="translate(${d * 0.45} ${d * 0.4})">${p}</g></mask>` +
+      `<g mask="url(#${id}s)" fill="${o.shadow || '#3c1652'}" opacity="${dark ? 0.45 : 0.3}">${p}</g>` +
+      `<g mask="url(#${id}h)" fill="#ffffff" opacity="${dark ? 0.16 : 0.32}">${p}</g>` +
+      `<g fill="url(#zg-shade)">${p}</g>`;
+  }
   return m + '</g>';
 };
 Z.line = (d, c, w = 1.2, extra = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
@@ -142,9 +153,10 @@ Z.PAT = Object.fromEntries(Z.PATTERNS.map(p => [p.id, p]));
 /* gradients used by every drawing; inserted once in the page and into snapshots */
 Z.GLOBAL_DEFS = `
 <linearGradient id="zg-shade" x1="0" x2="1" y1="0" y2="0">
-<stop offset="0" stop-color="#2a0f1f" stop-opacity=".2"/><stop offset=".2" stop-color="#2a0f1f" stop-opacity="0"/>
-<stop offset=".45" stop-color="#fff" stop-opacity=".12"/><stop offset=".7" stop-color="#2a0f1f" stop-opacity="0"/>
-<stop offset="1" stop-color="#2a0f1f" stop-opacity=".22"/></linearGradient>
+<stop offset="0" stop-color="#2a0f1f" stop-opacity=".08"/><stop offset=".22" stop-color="#2a0f1f" stop-opacity="0"/>
+<stop offset=".38" stop-color="#fff" stop-opacity=".14"/><stop offset=".62" stop-color="#2a0f1f" stop-opacity="0"/>
+<stop offset="1" stop-color="#2a0f1f" stop-opacity=".16"/></linearGradient>
 <linearGradient id="zg-gloss" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="zg-hairv" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#2a0f1f" stop-opacity="0"/><stop offset="1" stop-color="#2a0f1f" stop-opacity=".2"/></linearGradient>
 <radialGradient id="zg-glow"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`;
 })();

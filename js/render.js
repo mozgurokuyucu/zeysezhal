@@ -2,6 +2,8 @@
 (() => {
 'use strict';
 const Z = window.Z, B = Z.B;
+/* the head, hair and everything worn on the head are drawn 10% larger, scaled from the chin, for a doll-like look */
+Z.HEAD_T = 'translate(150 140) scale(1.1) translate(-150 -140)';
 Z.SLOTS = ['top', 'bottom', 'dress', 'pjs', 'tail', 'outer', 'shoes', 'legwear', 'hat', 'glasses', 'earrings', 'necklace', 'bag', 'wings', 'extra'];
 Z.ITEM_BY = {};
 Z.SLOTS.forEach(s => { Z.ITEM_BY[s] = Object.fromEntries((Z.ITEMS[s] || []).map(i => [i.id, i])); });
@@ -46,8 +48,8 @@ Z.renderDoll = (lk, id = 'd', o = {}) => {
   const tail = full ? null : has('tail'), bottom = full || tail ? null : has('bottom'), shoes = tail ? null : has('shoes');
   const shoesLate = shoes && shoes.tall && bottom && bottom.tuck;
   let m = o.noShadow ? '' : `<ellipse cx="150" cy="699" rx="58" ry="7" fill="#2a0f1f" opacity=".18"/>`;
-  m += part('wings', 'back') + part('extra', 'back') + part('hat', 'back') + part('bag', 'back') + part('outer', 'back') + (full ? part(full, 'back') : part('top', 'back'));
-  m += Z.drawHairBack(lk, id);
+  m += part('wings', 'back') + part('extra', 'back') + `<g transform="${Z.HEAD_T}">${part('hat', 'back')}</g>` + part('bag', 'back') + part('outer', 'back') + (full ? part(full, 'back') : part('top', 'back'));
+  m += `<g transform="${Z.HEAD_T}">${Z.drawHairBack(lk, id)}</g>`;
   m += B.drawBody(lk) + B.underwear(lk);
   if (!tail) m += part('legwear');
   if (shoes && !shoesLate) m += part('shoes');
@@ -61,7 +63,7 @@ Z.renderDoll = (lk, id = 'd', o = {}) => {
   m += part('necklace') + part('outer') + part('bag');
   const bag = has('bag');
   if (bag && bag.hand) m += B.redrawHand(lk, id);
-  m += B.drawHead(lk) + part('glasses') + Z.drawHairFront(lk, id) + part('earrings') + part('hat') + part('extra', 'front') + part('extra');
+  m += `<g transform="${Z.HEAD_T}">${B.drawHead(lk) + part('glasses') + Z.drawHairFront(lk, id) + part('earrings') + part('hat')}</g>` + part('extra', 'front') + part('extra');
   return `<defs>${[...defs].join('')}</defs>${m}`;
 };
 
@@ -92,7 +94,7 @@ Z.thumb = (lk, slot, itemId, id) => {
   } catch (e) { console.warn('thumb failed', slot, itemId, e); }
   return `<defs>${defs}</defs>${m}`;
 };
-Z.headOnly = (lk, id) => Z.drawHairBack(lk, id) + Z.solid([Z.path(B.torsoSkin)], lk.skin, Z.shade(lk.skin, -0.42)) + B.drawHead(lk) + Z.drawHairFront(lk, id);
+Z.headOnly = (lk, id) => `<g transform="${Z.HEAD_T}">${Z.drawHairBack(lk, id)}</g>` + Z.solid([Z.path(B.torsoSkin)], lk.skin, Z.shade(lk.skin, -0.42), B.SKIN_SH) + `<g transform="${Z.HEAD_T}">${B.drawHead(lk) + Z.drawHairFront(lk, id)}</g>`;
 Z.scene = (sceneId, id) => (Z.SCENE_BY[sceneId] || Z.SCENES[0]).draw(id);
 /* one standalone SVG document of scene + doll, for pictures and saved looks */
 Z.composite = (lk, id = 'snap', w = 600, h = 720) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 720" width="${w}" height="${h}"><defs>${Z.GLOBAL_DEFS}</defs>${Z.scene(lk.scene, id + 's')}<g transform="translate(150,0)">${Z.renderDoll(lk, id)}</g></svg>`;
