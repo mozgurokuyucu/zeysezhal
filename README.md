@@ -26,12 +26,15 @@ then visit http://localhost:8000. On a phone, use the browser's "Add to Home Scr
 
 ## Saving
 
-Dolls and looks save themselves in the browser after every change.
+Dolls and looks save themselves in the browser after every change; the **Save** button (left of the doll) shows a green tick each time. Tapping it opens *Save & load*:
 
+- **Save to a file:** one button. On phones it opens the share sheet (Files, Google Drive, a message to yourself); on computers it downloads a small `.txt` file.
+- **Open a file:** pick a file, drop it on the game, or paste a code anywhere. The dolls are shown first, then **added** to the ones already there (exact copies are skipped; past 30 dolls, the rest go to Saved looks). *Replace my dolls* is there too. Every open can be undone.
+- **Go back in time:** the last 15 versions, with the dolls' faces, plus one before every update, open, restore or removal.
+- **Use a code instead:** the same as a file, as text to send in a message.
+- **Classic dolls:** dolls from the classic version are offered once on first opening, and can be brought back any time from *Save & load*.
+- **Saved looks:** tap a look to wear it, or **+** to make a new doll from it.
 - **Two copies:** the save is written to localStorage and IndexedDB; the newer copy is used when the game opens.
-- **Automatic backups:** the last 15 versions are kept, plus one before every update, restore or removal. Restore any of them from *Doll > Save & backups*.
-- **Backup code or file:** *Save & backups* can copy a backup code or download a backup file, and restore from either. Use it to keep dolls safe for good, or to move them to another phone, browser or the claude.ai link.
-- **Classic dolls:** dolls from the classic version are offered once on first opening, and can be brought back any time from *Save & backups*.
 
 Rules for future changes (in `js/hand.js`):
 

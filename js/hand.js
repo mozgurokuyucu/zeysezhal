@@ -18,11 +18,18 @@ const nid = p => `${p}${(++uid).toString(36)}`;
    Text is written in English below and passed through tx(); sentences with names or numbers use fx(). ---- */
 const LANG_KEY = 'zeysezhal.lang';
 const EN = { /* the longer English texts, by key */
-  DOLL_NOTE: 'Every doll keeps her own outfit. Your dolls and looks save themselves on this device, with automatic backups. Use Save &amp; backups to keep a copy for good or move dolls to another phone.',
+  DOLL_NOTE: 'Every doll keeps her own outfit. Your dolls and looks save themselves on this device, with automatic backups. Use Save &amp; load to keep a copy for good or move dolls to another phone.',
   CREDIT: 'Doll, clothes and face art: DOLL packs by Maelle Marylloup (maellemarylloup.itch.io). Mermaid tails, backdrops and the game face: zeysezhal. Prefer the old look? <a href="classic.html">Play the classic drawings</a>.',
   MER_NOTE: 'A tail swaps out the bottom and dress, and hides shoes and socks. Try the Under the sea backdrop.',
-  BK_INTRO: 'Your dolls save themselves on this device after every change, and backups are made automatically. To keep them safe for good, or to move them to another phone, browser or link, copy a backup code or download a backup file.',
-  BK_RESTORE: 'Paste a backup code, or choose a backup file. Your current dolls are backed up first, so nothing is lost.',
+  AUTO_TITLE: 'Your dolls are saved on this device',
+  KEEP_NOTE: 'Save a file to keep your dolls safe for good, or to open them on another phone or computer.',
+  FILE_SAVED: 'File saved! Keep it somewhere safe, like your Files app, Google Drive or a message to yourself.',
+  OPEN_NOTE: 'Open a zeysezhal file. Its dolls are added to yours, so none of yours are lost.',
+  CODE_NOTE: 'A code holds the same dolls as a file, written as text. Send it to yourself in a message, then paste it here on the other phone or computer.',
+  HISTORY_NOTE: 'The game keeps your last versions. Bring one back if something went wrong; your dolls as they are now are kept too.',
+  REPLACE_NOTE: '"Replace my dolls" puts these in place of the dolls you have now. Yours stay in Go back in time.',
+  UNDONE: 'Undone. Your dolls are back as they were.',
+  BAD_FILE: 'That is not a zeysezhal save. Try another file or code.',
   CLASSIC_ASK: 'Bring them into the new hand-drawn game? Their hair, face and outfits are matched to the closest new pieces. They also stay in the classic game.'
 };
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -33,15 +40,28 @@ const EN_F = {
   bkFresh: n => `Before a fresh outfit for ${n}`,
   bkRemove: n => `Before removing ${n}`,
   saveLook: n => `Save ${n}'s look`,
-  tapLook: n => `Tap a look to dress ${n} in it.`,
+  tapLook: n => `Tap a look to dress ${n} in it, or + to make it a new doll.`,
+  tapLookFull: n => `Tap a look to dress ${n} in it.`,
   wearLook: i => `Wear look ${i}`,
   deleteLook: i => `Delete look ${i}`,
+  lookToDoll: i => `Make a new doll with look ${i}`,
   saveDesc: (count, names, looks) => `${plural(count, 'doll')} (${names})${looks ? ` and ${plural(looks, 'saved look')}` : ''}`,
-  restored: d => `Restored ${d}.`,
-  restoredFrom: t => `Restored the backup from ${t}.`,
+  countOnly: (d, l) => `${plural(d, 'doll')}${l ? `, ${plural(l, 'look')}` : ''}`,
+  autoSub: a => `They save themselves after every change, so there is nothing you need to do. Last saved ${a}.`,
+  lastCopy: a => `Last copy saved ${a}.`,
+  fileHas: d => `In this file: ${d}.`,
+  savedOn: t => `Saved on ${t}.`,
+  addedDolls: (n, names, extra, looks, max) => {
+    if (!n && !extra && !looks) return 'You already have all of these dolls.';
+    const parts = [];
+    if (n) parts.push(`${plural(n, 'doll')} (${names})`);
+    if (looks) parts.push(plural(looks, 'saved look'));
+    return `${parts.length ? `Added ${parts.join(' and ')}.` : ''}${extra ? ` ${extra} more doll${extra === 1 ? ' is' : 's are'} kept in Saved looks, because ${max} dolls fit at once.` : ''}`.trim();
+  },
+  restored: d => `Opened ${d}.`,
+  restoredFrom: t => `Brought back the version from ${t}.`,
   welcomeBack: (n, extra, max) => `Welcome back! ${n} doll${n === 1 ? ' is' : 's are'} here again${extra ? `; ${extra} more ${extra === 1 ? 'is' : 'are'} kept in Saved looks, because ${max} dolls fit at once` : ''}.`,
   foundClassic: d => `We found your dolls from the earlier version of zeysezhal: <b>${d}</b>.`,
-  fileRead: d => `File read: ${d}. Press Restore to use it.`,
   dollCount: (n, max) => `${n} of ${max}`
 };
 let lang = (() => {
@@ -200,7 +220,8 @@ const NEW_NAMES = ['Lina', 'Mira', 'Ada', 'Nova', 'Ela', 'Defne', 'Ruby', 'Iris'
    6. Backup codes and files move dolls to another phone, browser or link. */
 const SAVE_KEY = 'zeysezhal.save', BACKUP_KEY = 'zeysezhal.backups', CLASSIC_KEY = 'zeysezhal.v1';
 const OLD_KEYS = ['zeysezhal.pack.v1'];
-const SAVE_VERSION = 2, MAX_BACKUPS = 15, BACKUP_EVERY = 5 * 60 * 1000;
+const SAVE_VERSION = 2, MAX_BACKUPS = 15, BACKUP_EVERY = 5 * 60 * 1000, MAX_LOOKS = 100;
+const FILE_SAVED_KEY = 'zeysezhal.filesaved'; /* when a copy was last saved to a file */
 const ALIASES = {}; /* e.g. ALIASES.dress = { oldId: 'newId' } when a picture is renamed */
 const applyAliases = lk => Object.entries(ALIASES).forEach(([slot, map]) => { const st = lk[slot]; if (st && st.id && map[st.id]) st.id = map[st.id]; });
 const fixLook = lk => {
@@ -212,6 +233,10 @@ const fixLook = lk => {
   if (!Array.isArray(lk.acc.ids)) lk.acc.ids = [];
   if (!Array.isArray(lk.fp.decor)) lk.fp.decor = [];
   lk.name = String(lk.name || 'Doll').slice(0, 16);
+  /* colours go straight into the drawings, so anything that is not a colour (say, from a pasted code) is reset */
+  const colour = (o, k, fallback) => { if (o[k] == null && fallback === null) return; if (!/^#[0-9a-f]{3,8}$/i.test(String(o[k]))) o[k] = fallback; };
+  colour(lk.mer, 'c', d.mer.c); colour(lk.mer, 'tc', d.mer.tc);
+  colour(lk.face, 'eyes', d.face.eyes); colour(lk.face, 'lip', d.face.lip); colour(lk.face, 'shadow', null); colour(lk.face, 'blush', null);
   applyAliases(lk);
   return lk;
 };
@@ -264,10 +289,11 @@ const addBackup = (reason, data) => {
   idb.set('backups', list).catch(() => {});
   lastBackupAt = Date.now();
 };
+let lastSavedAt = 0;
 const save = reason => {
   const data = snapshotData();
-  ls.set(SAVE_KEY, JSON.stringify(data));
-  idb.set('save', data).catch(() => {});
+  if (ls.set(SAVE_KEY, JSON.stringify(data))) lastSavedAt = data.savedAt;
+  idb.set('save', data).then(() => { lastSavedAt = Math.max(lastSavedAt, data.savedAt); }).catch(() => {});
   if (reason || Date.now() - lastBackupAt > BACKUP_EVERY) addBackup(reason || 'Automatic', data);
 };
 /* the newest valid copy wins: localStorage, IndexedDB, the older hand-drawn save, then backups */
@@ -386,7 +412,7 @@ const snap = () => JSON.stringify({ dolls: state.dolls, cur: state.cur });
 const change = (fn, o = {}) => {
   hist.push(snap()); if (hist.length > 80) hist.shift(); fut.length = 0;
   fn(cur());
-  save(); drawDoll(); if (o.pane !== false) drawPane(); if (o.dolls) drawDolls();
+  save(); flashSaved(); drawDoll(); if (o.pane !== false) drawPane(); if (o.dolls) drawDolls();
   if (o.spark !== false) sparkle(o.at);
   tools();
 };
@@ -395,7 +421,14 @@ const restore = (from, to) => {
   to.push(snap());
   const s = JSON.parse(from.pop());
   state.dolls = s.dolls.map(fixLook); state.cur = s.cur;
-  save(); drawAll();
+  save(); flashSaved(); drawAll();
+};
+/* a little green tick on the Save button each time the game saves itself */
+let savedTimer = 0;
+const flashSaved = () => {
+  const b = $('savebtn'); if (!b) return;
+  b.classList.add('saved'); clearTimeout(savedTimer);
+  savedTimer = setTimeout(() => b.classList.remove('saved'), 1300);
 };
 
 /* ---- the drawer ---- */
@@ -474,7 +507,7 @@ const drawPane = () => {
     h += sec('Skin', `<div class="row wrap">${ART.skins.map(s => `<button class="sw" style="--c:${s.avg}" data-act="skin" data-v="${s.id}" aria-pressed="${lk.skin === s.id}" aria-label="${esc(tx(s.name))}" title="${esc(tx(s.name))}"></button>`).join('')}</div>`);
     /* named in both languages, so it can be found from either */
     h += sec(lang === 'tr' ? 'Dil · Language' : 'Language · Dil', `<div class="row wrap" role="group" aria-label="${esc(tx('Language'))}"><button class="chip" data-act="lang" data-v="tr" lang="tr" aria-pressed="${lang === 'tr'}">Türkçe</button><button class="chip" data-act="lang" data-v="en" lang="en" aria-pressed="${lang === 'en'}">English</button></div>`);
-    h += sec('', `<div class="row wrap"><button class="chip" data-act="backups">${esc(tx('Save & backups'))}</button><button class="chip" data-act="fresh">${esc(tx('Start a fresh outfit'))}</button>${n > 1 ? `<button class="chip danger" data-act="remove">${esc(fx('removeBtn', lk.name))}</button>` : ''}</div><p class="note">${tx('DOLL_NOTE')}</p><p class="credit">${tx('CREDIT')}</p>`);
+    h += sec('', `<div class="row wrap"><button class="chip" data-act="backups">${esc(tx('Save & load'))}</button><button class="chip" data-act="fresh">${esc(tx('Start a fresh outfit'))}</button>${n > 1 ? `<button class="chip danger" data-act="remove">${esc(fx('removeBtn', lk.name))}</button>` : ''}</div><p class="note">${tx('DOLL_NOTE')}</p><p class="credit">${tx('CREDIT')}</p>`);
   } else if (t.id === 'hair') {
     h += sec('Hair colour', tintRow('hair', HAIR, lk.hair.tint, '#8b6a4c'), { sticky: true });
     h += sec('Styles', grid('hair', 'hair', { hair: true }));
@@ -557,7 +590,7 @@ const act = (a, el) => {
   if (a === 'scene') change(lk => { lk.scene = v; }, { spark: false });
   if (a === 'doll') switchDoll(+v);
   if (a === 'adddoll') addDoll();
-  if (a === 'backups') drawBackups();
+  if (a === 'backups') drawSaveHub();
   if (a === 'lang') setLang(v);
   /* backup reasons are stored in English and translated when shown (reasonText) */
   if (a === 'fresh') addBackup(`Before a fresh outfit for ${cur().name}`);
@@ -607,7 +640,7 @@ const newName = () => {
   for (let i = 2; ; i++) { const s = tx(`Doll ${i}`); if (!used.has(s)) return s; }
 };
 /* switching language redraws every piece of text */
-const STATIC_TEXT = [['undo', 'Undo', 'Undo'], ['redo', 'Redo', 'Redo'], ['shuffle', 'Surprise outfit', 'Surprise'], ['looks', 'Saved looks', 'Looks'], ['photo', 'Take a picture', 'Photo'], ['show', 'Runway show', 'Show']];
+const STATIC_TEXT = [['undo', 'Undo', 'Undo'], ['redo', 'Redo', 'Redo'], ['savebtn', 'Save & load', 'Save'], ['shuffle', 'Surprise outfit', 'Surprise'], ['looks', 'Saved looks', 'Looks'], ['photo', 'Take a picture', 'Photo'], ['show', 'Runway show', 'Show']];
 const applyLang = () => {
   document.documentElement.lang = lang;
   STATIC_TEXT.forEach(([id, label, short]) => { const b = $(id); b.setAttribute('aria-label', tx(label)); b.title = tx(label); b.querySelector('span').textContent = tx(short); });
@@ -632,11 +665,21 @@ const modal = $('modal');
 const openModal = (title, html) => { $('modal-title').textContent = title; $('mbody').innerHTML = html; if (modal.showModal) { if (!modal.open) modal.showModal(); } else modal.setAttribute('open', ''); };
 const closeModal = () => { if (modal.close) modal.close(); else modal.removeAttribute('open'); };
 const lookPic = (lk, pid) => `<div class="lookpic"><svg class="bg" viewBox="0 0 600 720" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${scene(lk.scene, pid + 's')}</svg>${cropBox(layerHTML(layers(lk, pid)), [80 * U, 40 * U, 240 * U, 288 * U]).replace('class="th"', 'class="th" style="position:absolute;inset:0;border-radius:0"').replace(/style="aspect-ratio:[^"]*"/, '')}</div>`;
-const drawLooks = () => {
-  const Ls = state.looks;
-  openModal(tx('Saved looks'), `<div class="actions" style="margin-top:0"><button class="btn" data-act="savelook">${esc(fx('saveLook', cur().name))}</button></div>` +
-    (Ls.length ? `<p class="note">${esc(fx('tapLook', cur().name))}</p><div class="lookgrid">${Ls.map((l, i) => `<div class="look"><button class="look" style="border:0;width:100%;padding:0" data-act="wear" data-v="${i}" aria-label="${esc(fx('wearLook', i + 1))}">${lookPic(fixLook(clone(l.look)), nid('lk'))}</button><button class="del" data-act="dellook" data-v="${i}" aria-label="${esc(fx('deleteLook', i + 1))}">&times;</button></div>`).join('')}</div>`
-      : `<p class="empty">${esc(tx('No saved looks yet. Dress a doll up, then save the outfit here to wear it again later.'))}</p>`) + `<div class="actions"><button class="btn alt" data-act="open-backups">${esc(tx('Save & backups'))}</button></div>`);
+/* tap a look to wear it; + makes a new doll from it; the newest look is marked right after saving */
+const drawLooks = (justSaved = false) => {
+  const Ls = state.looks, room = state.dolls.length < MAX_DOLLS;
+  openModal(tx('Saved looks'), `<div class="actions" style="margin-top:0"><button class="btn${justSaved ? ' done' : ''}" data-act="savelook">${esc(justSaved ? tx('Saved!') : fx('saveLook', cur().name))}</button></div>` +
+    (Ls.length ? `<p class="note">${esc(fx(room ? 'tapLook' : 'tapLookFull', cur().name))}</p><div class="lookgrid">${Ls.map((l, i) => `<div class="look${justSaved && i === 0 ? ' fresh' : ''}"><button class="look" style="border:0;width:100%;padding:0" data-act="wear" data-v="${i}" aria-label="${esc(fx('wearLook', i + 1))}">${lookPic(fixLook(clone(l.look)), nid('lk'))}</button><button class="del" data-act="dellook" data-v="${i}" aria-label="${esc(fx('deleteLook', i + 1))}">&times;</button>${room ? `<button class="mk" data-act="lookdoll" data-v="${i}" aria-label="${esc(fx('lookToDoll', i + 1))}" title="${esc(tx('New doll with this look'))}">+</button>` : ''}</div>`).join('')}</div>`
+      : `<p class="empty">${esc(tx('No saved looks yet. Dress a doll up, then save the outfit here to wear it again later.'))}</p>`) + `<div class="actions"><button class="btn alt" data-act="open-backups">${esc(tx('Save & load'))}</button></div>`);
+};
+const saveLook = () => { state.looks.unshift({ look: clone(cur()), t: Date.now() }); state.looks = state.looks.slice(0, MAX_LOOKS); save(); flashSaved(); drawLooks(true); };
+const lookToDoll = i => {
+  const l = state.looks[i]; if (!l || state.dolls.length >= MAX_DOLLS) return;
+  hist.push(snap()); fut.length = 0;
+  const lk = fixLook(clone(l.look));
+  if (state.dolls.some(d => d.name === lk.name)) lk.name = newName();
+  state.dolls.push(lk); state.cur = state.dolls.length - 1;
+  save(); flashSaved(); drawAll(); sparkle(); showCurrentAvatar(); closeModal();
 };
 const loadImg = src => new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = bad; im.src = src; });
 const svgURL = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
@@ -679,40 +722,125 @@ const localDate = () => { const d = new Date(); return `${d.getFullYear()}-${Str
 const backupCode = () => 'ZEYSEZHAL-SAVE ' + JSON.stringify(snapshotData());
 const readCode = txt => { txt = String(txt || '').trim(); const i = txt.indexOf('{'); const s = i >= 0 ? parse(txt.slice(i)) : null; return validSave(s) ? s : null; };
 const describeSave = s => fx('saveDesc', s.dolls.length, s.dolls.map(d => esc(String(d.name || tx('Doll')))).join(', '), (s.looks || []).length);
-const useSave = (raw, reason) => {
-  addBackup(reason);
-  const keep = { importedClassic: state.importedClassic || raw.importedClassic, classicAsked: state.classicAsked || raw.classicAsked };
-  state = Object.assign(migrate(raw), keep);
-  hist.length = 0; fut.length = 0;
-  save('After restoring'); drawAll();
+/* ---- save & load ----
+   Dolls save themselves; this screen only has to answer three things: "is it saved?" (yes, here),
+   "keep a copy / move to another phone" (one button: a file, shared or downloaded) and
+   "open dolls" (a file, a dropped file or a pasted code: the dolls are shown first, then ADDED to
+   the ones here, never silently replacing them). Every open, restore and import can be undone. */
+const ago = t => {
+  const s = (Date.now() - t) / 1000;
+  if (s < 45) return tx('just now');
+  try {
+    const rtf = new Intl.RelativeTimeFormat(lang === 'tr' ? 'tr' : 'en', { numeric: 'auto' });
+    if (s < 3600) return rtf.format(-Math.round(s / 60), 'minute');
+    if (s < 86400) return rtf.format(-Math.round(s / 3600), 'hour');
+    if (s < 7 * 86400) return rtf.format(-Math.round(s / 86400), 'day');
+  } catch (e) { /* no relative times in this browser */ }
+  return fmtTime(t);
 };
-const drawBackups = (msg = '') => {
-  const list = readBackups(), c = classicSave();
-  const t = s => esc(tx(s));
-  openModal(tx('Save & backups'), `<div class="bk">${msg ? `<p class="ok">${msg}</p>` : ''}
-<p class="note" style="margin-top:0">${tx('BK_INTRO')}</p>
-<div class="actions"><button class="btn" data-act="bk-copy">${t('Copy backup code')}</button><button class="btn alt" data-act="bk-file">${t('Download backup file')}</button></div>
-<textarea id="bk-out" readonly hidden aria-label="${t('Backup code')}"></textarea>
-<h3>${t('Restore')}</h3>
-<p class="note">${tx('BK_RESTORE')}</p>
-<textarea id="bk-in" placeholder="${t('Paste a backup code here')}" aria-label="${t('Backup code to restore')}"></textarea>
-<div class="actions"><button class="btn" data-act="bk-restore">${t('Restore')}</button><label class="btn alt" for="bk-filein">${t('Choose file')}</label><input type="file" id="bk-filein" accept=".json,.txt,application/json,text/plain" hidden></div>
-${c ? `<h3>${t('Dolls from the classic version')}</h3><p class="note">${describeSave(c)}. ${state.importedClassic ? t('They were brought back already; you can bring them back again.') : t('Bring them into this game; their outfits are matched to the closest hand-drawn clothes.')}</p><div class="actions"><button class="btn alt" data-act="classic-in">${t('Bring them back')}</button></div>` : ''}
-<h3>${t('Automatic backups')}</h3>
-${list.length ? list.map((b, i) => `<div class="bkrow"><span><b>${esc(fmtTime(b.t))}</b><small>${esc(reasonText(b.reason))}: ${describeSave(b.data)}</small></span><button class="chip" data-act="bk-auto" data-v="${i}">${t('Restore')}</button></div>`).join('') : `<p class="note">${t('None yet. They appear as you play.')}</p>`}
-</div>`);
+let undoData = null; /* the dolls as they were before the last open, restore or classic import */
+const keepFlags = raw => ({ importedClassic: !!(state.importedClassic || raw.importedClassic), classicAsked: !!(state.classicAsked || raw.classicAsked) });
+const remember = reason => { undoData = clone(snapshotData()); addBackup(reason, undoData); };
+const useSave = (raw, reason) => {
+  remember(reason);
+  state = Object.assign(migrate(raw), keepFlags(raw));
+  hist.length = 0; fut.length = 0;
+  save('After restoring'); drawAll(); showCurrentAvatar();
+};
+const undoLast = () => {
+  if (!undoData) return;
+  const back = undoData; undoData = null;
+  addBackup('Before undoing');
+  state = Object.assign(migrate(back), keepFlags(back));
+  hist.length = 0; fut.length = 0;
+  save('After undoing'); drawAll(); showCurrentAvatar();
+};
+/* adds the file's dolls next to the ones here, skipping exact copies; dolls past the limit become saved looks */
+const addDolls = raw => {
+  const s = migrate(raw), key = x => JSON.stringify(x);
+  const have = new Set(state.dolls.map(key)), haveLooks = new Set(state.looks.map(l => key(l.look)));
+  const fresh = s.dolls.filter(d => !have.has(key(d)));
+  const take = fresh.slice(0, Math.max(0, MAX_DOLLS - state.dolls.length));
+  const over = fresh.slice(take.length).filter(d => !haveLooks.has(key(d))).map(d => ({ look: d, t: Date.now() }));
+  const looks = s.looks.filter(l => !haveLooks.has(key(l.look)));
+  const room = Math.max(0, MAX_LOOKS - state.looks.length);
+  const overIn = over.slice(0, room), looksIn = looks.slice(0, room - overIn.length);
+  const r = { n: take.length, names: take.map(d => esc(d.name)).join(', '), extra: overIn.length, looks: looksIn.length };
+  if (!r.n && !r.extra && !r.looks) return r;
+  remember('Before adding dolls from a file');
+  hist.push(snap()); fut.length = 0;
+  if (take.length) state.cur = state.dolls.length;
+  state.dolls.push(...take); state.looks.push(...overIn, ...looksIn);
+  save('After adding dolls'); drawAll(); showCurrentAvatar();
+  return r;
 };
 const copyText = async (txt, el) => {
   try { await navigator.clipboard.writeText(txt); return true; } catch (e) { if (el) { el.hidden = false; el.value = txt; el.focus(); el.select(); } return false; }
 };
-const downloadBackup = () => {
-  const txt = JSON.stringify(snapshotData(), null, 1), name = `zeysezhal-backup-${localDate()}.json`;
+const downloadText = (txt, name) => {
   try {
-    const url = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+    const url = URL.createObjectURL(new Blob([txt], { type: 'text/plain' }));
     const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     return true;
   } catch (e) { return false; }
+};
+/* the file holds the same text as a backup code, so it can also be opened as a code. On phones it goes to the
+   share sheet (Files, Drive, a message to yourself); elsewhere it downloads. */
+const saveFile = async () => {
+  const txt = backupCode(), name = `zeysezhal-${localDate()}.txt`;
+  try {
+    const file = new File([txt], name, { type: 'text/plain' });
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'zeysezhal' }); return 'ok'; }
+  } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
+  return downloadText(txt, name) ? 'ok' : 'fail';
+};
+const readFile = file => new Promise(ok => { const rd = new FileReader(); rd.onload = () => ok(String(rd.result || '')); rd.onerror = () => ok(''); rd.readAsText(file); });
+const openFile = async file => {
+  const raw = file && file.size < 5e6 ? readCode(await readFile(file)) : null;
+  if (raw) drawPreview(raw); else drawSaveHub({ bad: true });
+};
+/* little round faces: big with names in the preview, small and overlapping in the history */
+const faces = (dolls, max, pfx, small) => `<div class="faces${small ? ' small' : ''}">${dolls.slice(0, max).map((d, i) => `<span class="face">${headPic(fixLook(clone(d)), pfx + i)}${small ? '' : `<b>${esc(String(d.name || tx('Doll')))}</b>`}</span>`).join('')}${dolls.length > max && !small ? `<span class="more">+${dolls.length - max}</span>` : ''}</div>`;
+let pending = null;
+const drawPreview = raw => {
+  pending = raw;
+  const t = s => esc(tx(s));
+  openModal(tx('Open dolls'), `<div class="bk"><p class="note" style="margin-top:0">${fx('fileHas', describeSave(raw))}${raw.savedAt ? ' ' + esc(fx('savedOn', fmtTime(raw.savedAt))) : ''}</p>
+${faces(raw.dolls, 12, nid('pv'))}
+<div class="actions"><button class="btn" data-act="imp-add">${t('Add to my dolls')}</button><button class="btn alt" data-act="imp-replace">${t('Replace my dolls')}</button></div>
+<p class="note small">${t('REPLACE_NOTE')}</p>
+<div class="actions"><button class="chip" data-act="imp-cancel">${t('Cancel')}</button></div></div>`);
+};
+const classicBlock = c => `<h3>${esc(tx('Dolls from the classic version'))}</h3><p class="note">${describeSave(c)}. ${esc(tx(state.importedClassic ? 'They were brought back already; you can bring them back again.' : 'Bring them into this game; their outfits are matched to the closest hand-drawn clothes.'))}</p><div class="actions"><button class="btn alt" data-act="classic-in">${esc(tx('Bring them back'))}</button></div>`;
+const drawSaveHub = (o = {}) => {
+  const t = s => esc(tx(s)), c = classicSave(), fileAt = +ls.get(FILE_SAVED_KEY) || 0;
+  const msg = o.msg ? `<p class="ok">${o.msg}${o.undo && undoData ? ` <button class="chip" data-act="bk-undo">${t('Undo')}</button>` : ''}</p>` : o.bad ? `<p class="bad">${t('BAD_FILE')}</p>` : '';
+  openModal(tx('Save & load'), `<div class="bk">${msg}
+<div class="savedbox"><i aria-hidden="true">✓</i><span><b>${t('AUTO_TITLE')}</b><small>${esc(fx('autoSub', ago(lastSavedAt || Date.now())))}</small></span></div>
+<h3>${t('Keep a copy')}</h3>
+<p class="note">${t('KEEP_NOTE')}</p>
+<div class="actions"><button class="btn" data-act="bk-save">${t('Save to a file')}</button></div>
+<p class="note small">${fileAt ? esc(fx('lastCopy', ago(fileAt))) : t('No copy saved yet.')}</p>
+<h3>${t('Open dolls')}</h3>
+<p class="note">${t('OPEN_NOTE')}${matchMedia('(pointer: coarse)').matches ? '' : ' ' + t('You can also drop the file here.')}</p>
+<div class="actions"><label class="btn" for="bk-filein">${t('Open a file')}</label><input type="file" id="bk-filein" accept=".txt,.json,text/plain,application/json" hidden></div>
+<details class="more"${o.code ? ' open' : ''}><summary>${t('Use a code instead')}</summary>
+<p class="note">${t('CODE_NOTE')}</p>
+<div class="actions"><button class="btn alt" data-act="bk-copy">${t('Copy my code')}</button></div>
+<textarea id="bk-out" readonly hidden aria-label="${t('Copy my code')}"></textarea>
+<textarea id="bk-in" placeholder="${t('Paste a code here')}" aria-label="${t('Code to open')}"></textarea>
+</details>
+${c && !state.importedClassic ? classicBlock(c) : ''}
+<details class="more" id="bk-history"><summary>${t('Go back in time')}</summary><p class="note">${t('HISTORY_NOTE')}</p><div id="bk-list"></div>${c && state.importedClassic ? classicBlock(c) : ''}</details>
+</div>`);
+};
+/* the history is drawn only when opened: each version shows its first faces */
+const drawHistory = () => {
+  const box = $('bk-list'); if (!box || box.dataset.done) return;
+  box.dataset.done = '1';
+  const list = readBackups();
+  box.innerHTML = list.length ? list.map((b, i) => `<div class="bkrow" title="${describeSave(b.data)}">${faces(b.data.dolls, 3, 'hb' + i + '_', true)}<span><b>${esc(ago(b.t))}</b><small>${esc(reasonText(b.reason))} · ${esc(fx('countOnly', b.data.dolls.length, (b.data.looks || []).length))}</small></span><button class="chip" data-act="bk-auto" data-v="${i}">${esc(tx('Bring back'))}</button></div>`).join('') : `<p class="note">${esc(tx('None yet. They appear as you play.'))}</p>`;
 };
 
 /* ---- dolls from the classic (code-drawn) version, converted to the hand-drawn game ---- */
@@ -766,7 +894,7 @@ const convertClassic = (c, ITEMS) => {
 const isUntouchedDefault = d => DEFAULTS().some(x => x.name === d.name && JSON.stringify(fixLook(clone(x))) === JSON.stringify(d));
 const bringBackClassic = async () => {
   const c = classicSave(); if (!c) return null;
-  addBackup('Before bringing back the classic dolls');
+  remember('Before bringing back the classic dolls');
   const ITEMS = await classicCatalog();
   const conv = c.dolls.map(d => convertClassic(d, ITEMS));
   const looks = (Array.isArray(c.looks) ? c.looks : []).filter(l => l && l.look).map(l => ({ look: convertClassic(l.look, ITEMS), t: l.t || Date.now() }));
@@ -774,7 +902,7 @@ const bringBackClassic = async () => {
   const extra = all.slice(MAX_DOLLS);
   state.dolls = all.slice(0, MAX_DOLLS); state.cur = 0;
   /* dolls that do not fit (MAX_DOLLS at most) are kept as saved looks, so nothing is lost */
-  state.looks = [...extra.map(l => ({ look: l, t: Date.now() })), ...looks, ...state.looks].slice(0, 60);
+  state.looks = [...extra.map(l => ({ look: l, t: Date.now() })), ...looks, ...state.looks].slice(0, MAX_LOOKS);
   state.importedClassic = true; state.classicAsked = true;
   hist.length = 0; fut.length = 0;
   save('After bringing back the classic dolls'); drawAll();
@@ -824,7 +952,8 @@ const start = async data => {
   $('undo').addEventListener('click', () => restore(hist, fut));
   $('redo').addEventListener('click', () => restore(fut, hist));
   $('shuffle').addEventListener('click', () => change(surpriseOutfit, { dolls: true }));
-  $('looks').addEventListener('click', drawLooks);
+  $('looks').addEventListener('click', () => drawLooks());
+  $('savebtn').addEventListener('click', () => drawSaveHub());
   $('photo').addEventListener('click', photo);
   $('show').addEventListener('click', () => { $('app').classList.add('showing'); sparkle(300); $('exitshow').focus(); });
   $('exitshow').addEventListener('click', () => $('app').classList.remove('showing'));
@@ -834,28 +963,43 @@ const start = async data => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act, v = +b.dataset.v;
     if (a === 'close') closeModal();
-    if (a === 'open-backups') drawBackups();
-    if (a === 'savelook') { state.looks.unshift({ look: clone(cur()), t: Date.now() }); state.looks = state.looks.slice(0, 60); save(); drawLooks(); }
+    if (a === 'open-backups') drawSaveHub();
+    if (a === 'savelook') saveLook();
+    if (a === 'lookdoll') lookToDoll(v);
     if (a === 'dellook') { addBackup('Before deleting a saved look'); state.looks.splice(v, 1); save(); drawLooks(); }
+    if (a === 'bk-save') saveFile().then(r => {
+      if (r === 'ok') { ls.set(FILE_SAVED_KEY, String(Date.now())); drawSaveHub({ msg: esc(tx('FILE_SAVED')) }); }
+      if (r === 'fail') { drawSaveHub({ code: true }); copyText(backupCode(), $('bk-out')); }
+    });
     if (a === 'bk-copy') copyText(backupCode(), $('bk-out')).then(ok => { if (ok) b.textContent = tx('Copied! Keep it somewhere safe'); });
-    if (a === 'bk-file') { if (!downloadBackup()) copyText(backupCode(), $('bk-out')); }
-    if (a === 'bk-restore') {
-      const raw = readCode($('bk-in').value);
-      if (!raw) { $('bk-in').setCustomValidity(tx('That does not look like a zeysezhal backup')); $('bk-in').reportValidity(); return; }
-      useSave(raw, 'Before restoring a backup code'); drawBackups(fx('restored', describeSave(raw)));
-    }
-    if (a === 'bk-auto') { const bk = readBackups()[v]; if (bk) { useSave(bk.data, 'Before restoring an automatic backup'); drawBackups(fx('restoredFrom', esc(fmtTime(bk.t)))); } }
-    if (a === 'classic-in') bringBackClassic().then(r => { if (r) drawBackups(fx('welcomeBack', r.dolls, r.extra, MAX_DOLLS)); });
+    if (a === 'imp-add' && pending) { const r = addDolls(pending); pending = null; drawSaveHub({ msg: fx('addedDolls', r.n, r.names, r.extra, r.looks, MAX_DOLLS), undo: !!(r.n || r.extra || r.looks) }); }
+    if (a === 'imp-replace' && pending) { const raw = pending; pending = null; useSave(raw, 'Before replacing dolls from a file'); drawSaveHub({ msg: fx('restored', describeSave(raw)), undo: true }); }
+    if (a === 'imp-cancel') { pending = null; drawSaveHub(); }
+    if (a === 'bk-undo') { undoLast(); drawSaveHub({ msg: esc(tx('UNDONE')) }); }
+    if (a === 'bk-auto') { const bk = readBackups()[v]; if (bk) { useSave(bk.data, 'Before restoring an automatic backup'); drawSaveHub({ msg: fx('restoredFrom', esc(ago(bk.t))), undo: true }); } }
+    if (a === 'classic-in') bringBackClassic().then(r => { if (r) drawSaveHub({ msg: fx('welcomeBack', r.dolls, r.extra, MAX_DOLLS), undo: true }); });
     if (a === 'classic-skip') { state.classicAsked = true; save(); closeModal(); }
     if (a === 'wear' && state.looks[v]) { const L = clone(state.looks[v].look); change(lk => { const name = lk.name; Object.assign(lk, L, { name }); fixLook(lk); }, { dolls: true }); closeModal(); }
   });
-  modal.addEventListener('change', e => {
-    if (e.target.id !== 'bk-filein' || !e.target.files[0]) return;
-    const rd = new FileReader();
-    rd.onload = () => { const box = $('bk-in'); box.value = String(rd.result || ''); const raw = readCode(box.value); box.setCustomValidity(''); if (raw) $('bk-in').insertAdjacentHTML('beforebegin', `<p class="ok">${fx('fileRead', describeSave(raw))}</p>`); };
-    rd.readAsText(e.target.files[0]);
+  modal.addEventListener('change', e => { if (e.target.id === 'bk-filein' && e.target.files[0]) openFile(e.target.files[0]); });
+  /* a pasted code opens at once; there is no button to press */
+  modal.addEventListener('input', e => {
+    if (e.target.id !== 'bk-in') return;
+    const raw = readCode(e.target.value);
+    if (raw) drawPreview(raw);
+    else if (e.target.value.trim().length > 30) { e.target.setCustomValidity(tx('BAD_FILE')); e.target.reportValidity(); }
+    else e.target.setCustomValidity('');
   });
-  modal.addEventListener('input', e => { if (e.target.id === 'bk-in') e.target.setCustomValidity(''); });
+  modal.addEventListener('toggle', e => { if (e.target.id === 'bk-history' && e.target.open) drawHistory(); }, true);
+  /* a save file dropped anywhere on the game, or a code pasted anywhere, opens too */
+  addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+  addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) { e.preventDefault(); openFile(f); } });
+  document.addEventListener('paste', e => {
+    if (e.target.closest && e.target.closest('input, textarea')) return;
+    const txt = e.clipboardData && e.clipboardData.getData('text');
+    const raw = txt && txt.includes('ZEYSEZHAL-SAVE') ? readCode(txt) : null;
+    if (raw) { e.preventDefault(); drawPreview(raw); }
+  });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && $('app').classList.contains('showing')) $('app').classList.remove('showing');
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.target.closest('input')) { e.preventDefault(); e.shiftKey ? restore(fut, hist) : restore(hist, fut); }
