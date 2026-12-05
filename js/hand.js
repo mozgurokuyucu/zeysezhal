@@ -7,12 +7,59 @@ const esc = Z.esc;
 const W = ART.w, H = ART.h, U = W / 400; /* U: one unit of the original 400-wide layout */
 const C = ART.cats;
 C.under.recolor = false; /* the basics are baked into the body pictures */
-const MAX_DOLLS = 6;
+const MAX_DOLLS = 30;
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const clone = o => JSON.parse(JSON.stringify(o));
 const scene = (id, pfx) => (Z.SCENE_BY[id] || Z.SCENES[0]).draw(pfx);
 let uid = 0;
 const nid = p => `${p}${(++uid).toString(36)}`;
+
+/* ---- language: English, or Turkish from js/i18n.js. Turkish phones start in Turkish; the choice is remembered.
+   Text is written in English below and passed through tx(); sentences with names or numbers use fx(). ---- */
+const LANG_KEY = 'zeysezhal.lang';
+const EN = { /* the longer English texts, by key */
+  DOLL_NOTE: 'Every doll keeps her own outfit. Your dolls and looks save themselves on this device, with automatic backups. Use Save &amp; backups to keep a copy for good or move dolls to another phone.',
+  CREDIT: 'Doll, clothes and face art: DOLL packs by Maelle Marylloup (maellemarylloup.itch.io). Mermaid tails, backdrops and the game face: zeysezhal. Prefer the old look? <a href="classic.html">Play the classic drawings</a>.',
+  MER_NOTE: 'A tail swaps out the bottom and dress, and hides shoes and socks. Try the Under the sea backdrop.',
+  BK_INTRO: 'Your dolls save themselves on this device after every change, and backups are made automatically. To keep them safe for good, or to move them to another phone, browser or link, copy a backup code or download a backup file.',
+  BK_RESTORE: 'Paste a backup code, or choose a backup file. Your current dolls are backed up first, so nothing is lost.',
+  CLASSIC_ASK: 'Bring them into the new hand-drawn game? Their hair, face and outfits are matched to the closest new pieces. They also stay in the classic game.'
+};
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const EN_F = {
+  dressedUp: n => `${n}, dressed up`,
+  removeBtn: n => `Remove ${n}`,
+  removeAsk: n => `Tap again to remove ${n}`,
+  bkFresh: n => `Before a fresh outfit for ${n}`,
+  bkRemove: n => `Before removing ${n}`,
+  saveLook: n => `Save ${n}'s look`,
+  tapLook: n => `Tap a look to dress ${n} in it.`,
+  wearLook: i => `Wear look ${i}`,
+  deleteLook: i => `Delete look ${i}`,
+  saveDesc: (count, names, looks) => `${plural(count, 'doll')} (${names})${looks ? ` and ${plural(looks, 'saved look')}` : ''}`,
+  restored: d => `Restored ${d}.`,
+  restoredFrom: t => `Restored the backup from ${t}.`,
+  welcomeBack: (n, extra, max) => `Welcome back! ${n} doll${n === 1 ? ' is' : 's are'} here again${extra ? `; ${extra} more ${extra === 1 ? 'is' : 'are'} kept in Saved looks, because ${max} dolls fit at once` : ''}.`,
+  foundClassic: d => `We found your dolls from the earlier version of zeysezhal: <b>${d}</b>.`,
+  fileRead: d => `File read: ${d}. Press Restore to use it.`,
+  dollCount: (n, max) => `${n} of ${max}`
+};
+let lang = (() => {
+  try { const s = localStorage.getItem(LANG_KEY); if (s === 'tr' || s === 'en') return s; } catch (e) { /* storage blocked */ }
+  return [...(navigator.languages || []), navigator.language || ''].some(l => /^tr\b/i.test(l)) ? 'tr' : 'en';
+})();
+const DICT = () => (lang !== 'en' && window.ZI18N && window.ZI18N[lang]) || null;
+const tx = s => {
+  if (s == null || s === '') return s;
+  const d = DICT();
+  if (d) {
+    if (d.t[s] != null) return d.t[s];
+    const m = /^(.+) (\d+)$/.exec(s); /* numbered parts: "Lashes 3" */
+    if (m && d.t[m[1] + ' #'] != null) return `${d.t[m[1] + ' #']} ${m[2]}`;
+  }
+  return EN[s] != null ? EN[s] : s;
+};
+const fx = (k, ...a) => { const d = DICT(); return (d && d.f[k] ? d.f[k] : EN_F[k])(...a); };
 
 /* colour shifts: the free packs come in one colour, so clothes are tinted with CSS filters */
 const TINTS = [
@@ -141,7 +188,8 @@ const DEFAULTS = () => [
   LOOK({ name: 'Hal', skin: 'a', hair: { id: '1', tint: 'auburn' }, bangs: { id: '5' }, dress: { id: 'c10', tint: '' }, socks: { id: 'f5', tint: '' }, shoes: { id: 'c2', tint: '' }, face: { expr: 'smile', eyes: '#3f9b5a', lip: '#d0516d', shadow: null, blush: '#ff9d7a', freckles: true }, scene: 'garden',
     fp: { on: true, eyes: '1', pupil: '1', eye: 'green', lash: '3', brow: '7', nose: '2', mouth: '5', lip: '', decor: ['7', '1'], ears: '1' } })
 ];
-const NEW_NAMES = ['Lina', 'Mira', 'Ada', 'Nova', 'Ela', 'Defne', 'Ruby', 'Iris'];
+const NEW_NAMES = ['Lina', 'Mira', 'Ada', 'Nova', 'Ela', 'Defne', 'Ruby', 'Iris', 'Elif', 'Zeynep', 'Luna', 'Asya', 'Maya', 'Duru', 'Stella', 'Nil',
+  'Ece', 'Rosa', 'Selin', 'Lara', 'Mina', 'Bella', 'Ayla', 'Cleo', 'Deniz', 'Lila', 'Nehir', 'Aria', 'Su', 'Gaia', 'Yaz', 'Ceren'];
 /* ---- saving that survives updates ----
    1. Saved choices are never overwritten: fixLook only fills in what is missing. If a picture is
       renamed or removed, the doll keeps the old choice and the drawing skips it or stands in.
@@ -302,12 +350,27 @@ const drawDoll = () => {
     $('doll').replaceChildren(...tmp.childNodes);
   });
   $('scene').innerHTML = scene(lk.scene, 'sc');
-  $('doll').setAttribute('aria-label', `${lk.name}, dressed up`);
+  $('doll').setAttribute('aria-label', fx('dressedUp', lk.name));
 };
+/* the avatars along the top: with many dolls, only the ones whose picture changed are redrawn */
+const avPics = new WeakMap();
 const drawDolls = () => {
-  $('dolls').innerHTML = state.dolls.map((d, i) => `<button class="av" role="tab" data-doll="${i}" aria-selected="${i === state.cur}" aria-label="${esc(d.name)}">${headPic(d, 'av' + i)}</button>`).join('') +
-    (state.dolls.length < MAX_DOLLS ? '<button class="av add" id="adddoll" aria-label="Add a doll">+</button>' : '');
+  const box = $('dolls'), btns = [...box.querySelectorAll('[data-doll]')];
+  btns.slice(state.dolls.length).forEach(b => b.remove());
+  let add = $('adddoll');
+  state.dolls.forEach((d, i) => {
+    let b = btns[i];
+    if (!b) { b = document.createElement('button'); b.className = 'av'; b.setAttribute('role', 'tab'); b.dataset.doll = i; box.insertBefore(b, add); }
+    const pic = headPic(d, 'av' + i);
+    if (avPics.get(b) !== pic) { b.innerHTML = pic; avPics.set(b, pic); }
+    b.setAttribute('aria-selected', i === state.cur); b.setAttribute('aria-label', d.name); b.title = d.name;
+  });
+  if (state.dolls.length < MAX_DOLLS) {
+    if (!add) { add = document.createElement('button'); add.className = 'av add'; add.id = 'adddoll'; add.textContent = '+'; box.appendChild(add); }
+    add.setAttribute('aria-label', tx('Add a doll')); add.title = tx('Add a doll');
+  } else if (add) add.remove();
 };
+const showCurrentAvatar = () => { const b = $('dolls').querySelector('[aria-selected="true"]'); if (b) b.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); };
 const tools = () => { $('undo').disabled = !hist.length; $('redo').disabled = !fut.length; };
 const sparkle = (y = 450) => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -345,9 +408,9 @@ const TABS = [
   { id: 'under', label: 'Basics', cat: 'under' }, { id: 'scene', label: 'Scenes' }
 ];
 const NONE_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="none" stroke="#e5307f" stroke-width="3"/><path d="M9.5 30.5l21-21" stroke="#e5307f" stroke-width="3"/></svg>';
-const sec = (title, body, o = {}) => `<div class="sec${o.sticky ? ' sticky' : ''}">${title ? `<h3>${title}${o.small ? `<small>${esc(o.small)}</small>` : ''}</h3>` : ''}${body}</div>`;
-const swatch = (act, k, list, value, o = {}) => `<div class="row${o.wrap ? ' wrap' : ''}" role="group" aria-label="${esc(o.label || 'Colours')}">${o.none ? `<button class="sw none" data-act="${act}" data-k="${k}" data-v="" aria-pressed="${!value}" aria-label="None"></button>` : ''}${list.map(([c, n]) => `<button class="sw" style="--c:${c}" data-act="${act}" data-k="${k}" data-v="${c}" aria-pressed="${(value || '').toLowerCase() === c}" aria-label="${esc(n)}" title="${esc(n)}"></button>`).join('')}</div>`;
-const tintRow = (key, list, current, avg) => `<div class="row" role="group" aria-label="Colour">${list.map(t => `<button class="tint" data-act="tint" data-k="${key}" data-v="${t.id}" aria-pressed="${(current || '') === t.id}" aria-label="${esc(t.name)}" title="${esc(t.name)}" style="background:${avg};${t.f ? `filter:${t.f}` : ''}"></button>`).join('')}</div>`;
+const sec = (title, body, o = {}) => `<div class="sec${o.sticky ? ' sticky' : ''}">${title ? `<h3>${esc(tx(title))}${o.small ? `<small>${esc(tx(o.small))}</small>` : ''}</h3>` : ''}${body}</div>`;
+const swatch = (act, k, list, value, o = {}) => `<div class="row${o.wrap ? ' wrap' : ''}" role="group" aria-label="${esc(tx(o.label || 'Colours'))}">${o.none ? `<button class="sw none" data-act="${act}" data-k="${k}" data-v="" aria-pressed="${!value}" aria-label="${esc(tx('None'))}"></button>` : ''}${list.map(([c, n]) => `<button class="sw" style="--c:${c}" data-act="${act}" data-k="${k}" data-v="${c}" aria-pressed="${(value || '').toLowerCase() === c}" aria-label="${esc(tx(n))}" title="${esc(tx(n))}"></button>`).join('')}</div>`;
+const tintRow = (key, list, current, avg) => `<div class="row" role="group" aria-label="${esc(tx('Colour'))}">${list.map(t => `<button class="tint" data-act="tint" data-k="${key}" data-v="${t.id}" aria-pressed="${(current || '') === t.id}" aria-label="${esc(tx(t.name))}" title="${esc(tx(t.name))}" style="background:${avg};${t.f ? `filter:${t.f}` : ''}"></button>`).join('')}</div>`;
 const MER_CROP = [140 * U, 260 * U, 120 * U, 340 * U];
 const merThumb = (lk, id) => { const l2 = clone(lk); l2.mer.id = id; l2.mer.top = null; l2.dress.id = null; return cropBox(`<img class="g" src="assets/ghost.webp" alt="" style="clip-path:${LEG_CUT}">${tailSVG(l2.mer, nid('mt'))}`, MER_CROP); };
 const merTopThumb = (lk, id) => cropBox(`<img class="g" src="assets/ghost.webp" alt="">${merTopSVG(id, lk.mer.tc, nid('mp'))}`, [150 * U, 150 * U, 100 * U, 120 * U]);
@@ -367,13 +430,13 @@ const drawTabs = () => {
       tabIcons[t.id] = icon;
     });
   }
-  $('tabs').innerHTML = TABS.map(t => `<button class="tab" role="tab" id="tab-${t.id}" data-tab="${t.id}" aria-selected="${t.id === tab}">${tabIcons[t.id]}<span>${t.label}</span></button>`).join('');
+  $('tabs').innerHTML = TABS.map(t => `<button class="tab" role="tab" id="tab-${t.id}" data-tab="${t.id}" aria-selected="${t.id === tab}">${tabIcons[t.id]}<span>${esc(tx(t.label))}</span></button>`).join('');
 };
 const grid = (cat, key, o = {}) => {
   const c = C[cat], lk = cur(), st = lk[key];
   const sel = id => o.multi ? (st.ids || []).includes(id) : st.id === id;
-  const tiles = c.items.map(it => `<button class="tile" data-act="${o.multi ? 'multi' : 'item'}" data-k="${key}" data-cat="${cat}" data-v="${it.id}" aria-pressed="${sel(it.id)}">${thumb(it.src, c.crop, o.multi ? '' : o.hair ? tintF(HAIR, lk.hair.tint) : tintF(TINTS, st.tint), true, it.back)}<span>${esc(it.name)}</span></button>`).join('');
-  const none = c.optional !== false ? `<button class="tile none" data-act="${o.multi ? 'clear' : 'item'}" data-k="${key}" data-cat="${cat}" data-v="" aria-pressed="${o.multi ? !(st.ids || []).length : !st.id}">${NONE_SVG}<span>None</span></button>` : '';
+  const tiles = c.items.map(it => `<button class="tile" data-act="${o.multi ? 'multi' : 'item'}" data-k="${key}" data-cat="${cat}" data-v="${it.id}" aria-pressed="${sel(it.id)}">${thumb(it.src, c.crop, o.multi ? '' : o.hair ? tintF(HAIR, lk.hair.tint) : tintF(TINTS, st.tint), true, it.back)}<span>${esc(tx(it.name))}</span></button>`).join('');
+  const none = c.optional !== false ? `<button class="tile none" data-act="${o.multi ? 'clear' : 'item'}" data-k="${key}" data-cat="${cat}" data-v="" aria-pressed="${o.multi ? !(st.ids || []).length : !st.id}">${NONE_SVG}<span>${esc(tx('None'))}</span></button>` : '';
   return `<div class="grid">${none}${tiles}</div>`;
 };
 /* face part tiles: the doll's own face with one part swapped */
@@ -392,8 +455,8 @@ const fpGrid = (lk, key, o = {}) => {
   const [list, field] = FP_KEYS[key], multi = key === 'decor';
   const items = list ? FP[list] : [1, 2, 3, 4, 5].map(i => ({ id: String(i), name: `Style ${i}` }));
   const sel = id => multi ? lk.fp.decor.includes(id) : lk.fp[field] === id;
-  const none = o.none ? `<button class="tile none" data-act="${multi ? 'fpclear' : 'fp'}" data-k="${field}" data-v="" aria-pressed="${multi ? !lk.fp.decor.length : !lk.fp[field]}">${NONE_SVG}<span>None</span></button>` : '';
-  return `<div class="grid">${none}${items.map(it => `<button class="tile sq" data-act="${multi ? 'fpmulti' : 'fp'}" data-k="${field}" data-v="${it.id}" aria-pressed="${sel(it.id)}">${fpTile(lk, field, it.id, key === 'ears' ? EAR_TILE : FACE_TILE)}<span>${esc(it.name)}</span></button>`).join('')}</div>`;
+  const none = o.none ? `<button class="tile none" data-act="${multi ? 'fpclear' : 'fp'}" data-k="${field}" data-v="" aria-pressed="${multi ? !lk.fp.decor.length : !lk.fp[field]}">${NONE_SVG}<span>${esc(tx('None'))}</span></button>` : '';
+  return `<div class="grid">${none}${items.map(it => `<button class="tile sq" data-act="${multi ? 'fpmulti' : 'fp'}" data-k="${field}" data-v="${it.id}" aria-pressed="${sel(it.id)}">${fpTile(lk, field, it.id, key === 'ears' ? EAR_TILE : FACE_TILE)}<span>${esc(tx(it.name))}</span></button>`).join('')}</div>`;
 };
 const EXPR = [['smile', 'Smile'], ['grin', 'Big smile'], ['happy', 'Giggle'], ['wink', 'Wink'], ['pout', 'Pout'], ['wow', 'Wow'], ['calm', 'Calm']];
 const NOTES = {
@@ -405,43 +468,46 @@ const drawPane = () => {
   const lk = cur(), p = $('pane'), keep = p.scrollTop, t = TABS.find(x => x.id === tab);
   let h = '';
   if (t.id === 'skin') {
-    h += sec('Dolls', `<div class="dollcards">${state.dolls.map((d, i) => `<button class="dc" data-act="doll" data-v="${i}" aria-pressed="${i === state.cur}">${headPic(d, 'dc' + i)}<span>${esc(d.name)}</span></button>`).join('')}${state.dolls.length < MAX_DOLLS ? '<button class="dc add" data-act="adddoll"><b>+</b><span>New doll</span></button>' : ''}</div>`);
-    h += sec('', `<div class="field"><label for="doll-name">Name</label><input id="doll-name" maxlength="16" value="${esc(lk.name)}" autocomplete="off"></div>`);
-    h += sec('Skin', `<div class="row wrap">${ART.skins.map(s => `<button class="sw" style="--c:${s.avg}" data-act="skin" data-v="${s.id}" aria-pressed="${lk.skin === s.id}" aria-label="${esc(s.name)}" title="${esc(s.name)}"></button>`).join('')}</div>`);
-    h += sec('', `<div class="row wrap"><button class="chip" data-act="backups">Save &amp; backups</button><button class="chip" data-act="fresh">Start a fresh outfit</button>${state.dolls.length > 1 ? `<button class="chip danger" data-act="remove">Remove ${esc(lk.name)}</button>` : ''}</div><p class="note">Every doll keeps her own outfit. Your dolls and looks save themselves on this device, with automatic backups. Use Save &amp; backups to keep a copy for good or move dolls to another phone.</p><p class="credit">Doll, clothes and face art: DOLL packs by Maelle Marylloup (maellemarylloup.itch.io). Mermaid tails, backdrops and the game face: zeysezhal. Prefer the old look? <a href="classic.html">Play the classic drawings</a>.</p>`);
+    const n = state.dolls.length;
+    h += sec('Dolls', `<div class="dollcards${n > 5 ? ' many' : ''}">${state.dolls.map((d, i) => `<button class="dc" data-act="doll" data-v="${i}" aria-pressed="${i === state.cur}">${headPic(d, 'dc' + i)}<span>${esc(d.name)}</span></button>`).join('')}${n < MAX_DOLLS ? `<button class="dc add" data-act="adddoll"><b>+</b><span>${esc(tx('New doll'))}</span></button>` : ''}</div>`, { small: n > 3 ? fx('dollCount', n, MAX_DOLLS) : '' });
+    h += sec('', `<div class="field"><label for="doll-name">${esc(tx('Name'))}</label><input id="doll-name" maxlength="16" value="${esc(lk.name)}" autocomplete="off"></div>`);
+    h += sec('Skin', `<div class="row wrap">${ART.skins.map(s => `<button class="sw" style="--c:${s.avg}" data-act="skin" data-v="${s.id}" aria-pressed="${lk.skin === s.id}" aria-label="${esc(tx(s.name))}" title="${esc(tx(s.name))}"></button>`).join('')}</div>`);
+    /* named in both languages, so it can be found from either */
+    h += sec(lang === 'tr' ? 'Dil · Language' : 'Language · Dil', `<div class="row wrap" role="group" aria-label="${esc(tx('Language'))}"><button class="chip" data-act="lang" data-v="tr" lang="tr" aria-pressed="${lang === 'tr'}">Türkçe</button><button class="chip" data-act="lang" data-v="en" lang="en" aria-pressed="${lang === 'en'}">English</button></div>`);
+    h += sec('', `<div class="row wrap"><button class="chip" data-act="backups">${esc(tx('Save & backups'))}</button><button class="chip" data-act="fresh">${esc(tx('Start a fresh outfit'))}</button>${n > 1 ? `<button class="chip danger" data-act="remove">${esc(fx('removeBtn', lk.name))}</button>` : ''}</div><p class="note">${tx('DOLL_NOTE')}</p><p class="credit">${tx('CREDIT')}</p>`);
   } else if (t.id === 'hair') {
     h += sec('Hair colour', tintRow('hair', HAIR, lk.hair.tint, '#8b6a4c'), { sticky: true });
     h += sec('Styles', grid('hair', 'hair', { hair: true }));
     h += sec('Fringe', grid('bangs', 'bangs', { hair: true }));
   } else if (t.id === 'face') {
-    h += sec('Face', `<div class="row wrap"><button class="chip" data-act="fpon" data-v="1" aria-pressed="${!!lk.fp.on}">Hand-drawn face</button><button class="chip" data-act="fpon" data-v="" aria-pressed="${!lk.fp.on}">Game face</button></div>`);
+    h += sec('Face', `<div class="row wrap"><button class="chip" data-act="fpon" data-v="1" aria-pressed="${!!lk.fp.on}">${esc(tx('Hand-drawn face'))}</button><button class="chip" data-act="fpon" data-v="" aria-pressed="${!lk.fp.on}">${esc(tx('Game face'))}</button></div>`);
     if (lk.fp.on) {
-      h += sec('Eye colour', `<div class="row" role="group" aria-label="Eye colour">${EYE_COLS.map(e => `<button class="sw" style="--c:${e.hex}" data-act="fpeye" data-v="${e.id}" aria-pressed="${lk.fp.eye === e.id}" aria-label="${esc(e.name)}" title="${esc(e.name)}"></button>`).join('')}</div>`, { sticky: true });
+      h += sec('Eye colour', `<div class="row" role="group" aria-label="${esc(tx('Eye colour'))}">${EYE_COLS.map(e => `<button class="sw" style="--c:${e.hex}" data-act="fpeye" data-v="${e.id}" aria-pressed="${lk.fp.eye === e.id}" aria-label="${esc(tx(e.name))}" title="${esc(tx(e.name))}"></button>`).join('')}</div>`, { sticky: true });
       h += sec('Eyes', fpGrid(lk, 'eyes'));
       h += sec('Pupils', fpGrid(lk, 'pupil'));
       h += sec('Lashes', fpGrid(lk, 'lash', { none: true }));
       h += sec('Eyebrows', fpGrid(lk, 'brow'));
       h += sec('Nose', fpGrid(lk, 'nose'));
-      h += sec('Lip colour', `<div class="row" role="group" aria-label="Lip colour">${LIP_TINTS.map(t2 => `<button class="tint" data-act="fplip" data-v="${t2.id}" aria-pressed="${(lk.fp.lip || '') === t2.id}" aria-label="${esc(t2.name)}" title="${esc(t2.name)}" style="background:#c8505e;${t2.f ? `filter:${t2.f}` : ''}"></button>`).join('')}</div>`);
+      h += sec('Lip colour', `<div class="row" role="group" aria-label="${esc(tx('Lip colour'))}">${LIP_TINTS.map(t2 => `<button class="tint" data-act="fplip" data-v="${t2.id}" aria-pressed="${(lk.fp.lip || '') === t2.id}" aria-label="${esc(tx(t2.name))}" title="${esc(tx(t2.name))}" style="background:#c8505e;${t2.f ? `filter:${t2.f}` : ''}"></button>`).join('')}</div>`);
       h += sec('Mouth', fpGrid(lk, 'mouth'));
       h += sec('Cheeks', fpGrid(lk, 'decor', { none: true }), { small: 'pick as many as you like' });
       h += sec('Ears', fpGrid(lk, 'ears', { none: true }));
     } else {
-    h += sec('Expression', `<div class="grid">${EXPR.map(([e, n]) => `<button class="tile sq" data-act="face" data-k="expr" data-v="${e}" aria-pressed="${lk.face.expr === e}"><svg viewBox="114 78 72 66" aria-hidden="true">${Z.B.drawHead({ skin: (ART.skins.find(s => s.id === lk.skin) || ART.skins[0]).avg, eyes: lk.face.eyes, hair: { color: '#5a3b26' }, face: Object.assign({}, lk.face, { expr: e }) })}</svg><span>${n}</span></button>`).join('')}</div>`);
+    h += sec('Expression', `<div class="grid">${EXPR.map(([e, n]) => `<button class="tile sq" data-act="face" data-k="expr" data-v="${e}" aria-pressed="${lk.face.expr === e}"><svg viewBox="114 78 72 66" aria-hidden="true">${Z.B.drawHead({ skin: (ART.skins.find(s => s.id === lk.skin) || ART.skins[0]).avg, eyes: lk.face.eyes, hair: { color: '#5a3b26' }, face: Object.assign({}, lk.face, { expr: e }) })}</svg><span>${esc(tx(n))}</span></button>`).join('')}</div>`);
     h += sec('Eyes', swatch('face', 'eyes', Z.EYES, lk.face.eyes, { wrap: true, label: 'Eye colour' }));
     h += sec('Lips', swatch('face', 'lip', Z.LIPS, lk.face.lip, { wrap: true, label: 'Lip colour' }));
     h += sec('Eyeshadow', swatch('face', 'shadow', Z.SHADOWS, lk.face.shadow, { wrap: true, none: true, label: 'Eyeshadow' }));
     h += sec('Blush', swatch('face', 'blush', Z.BLUSH, lk.face.blush, { wrap: true, none: true, label: 'Blush' }));
-    h += sec('Little details', `<div class="row wrap"><button class="chip" data-act="facet" data-k="freckles" aria-pressed="${!!lk.face.freckles}">Freckles</button><button class="chip" data-act="facet" data-k="mole" aria-pressed="${!!lk.face.mole}">Beauty mark</button></div>`);
+    h += sec('Little details', `<div class="row wrap"><button class="chip" data-act="facet" data-k="freckles" aria-pressed="${!!lk.face.freckles}">${esc(tx('Freckles'))}</button><button class="chip" data-act="facet" data-k="mole" aria-pressed="${!!lk.face.mole}">${esc(tx('Beauty mark'))}</button></div>`);
     }
   } else if (t.id === 'mer') {
     h += sec('Tail colour', swatch('mer', 'c', MER_COLORS, lk.mer.c, { label: 'Tail colour' }), { sticky: true, small: lk.mer.id ? (MERMAIDS.find(m => m.id === lk.mer.id) || {}).name : 'pick a tail' });
-    h += sec('Tails', `<div class="grid"><button class="tile none" data-act="merid" data-v="" aria-pressed="${!lk.mer.id}">${NONE_SVG}<span>None</span></button>${MERMAIDS.map(m => `<button class="tile" data-act="merid" data-v="${m.id}" aria-pressed="${lk.mer.id === m.id}">${merThumb(lk, m.id)}<span>${esc(m.name)}</span></button>`).join('')}</div>`);
-    h += sec('Mermaid tops', `<div class="grid"><button class="tile none" data-act="mertop" data-v="" aria-pressed="${!lk.mer.top}">${NONE_SVG}<span>None</span></button>${MER_TOPS.map(m => `<button class="tile" data-act="mertop" data-v="${m.id}" aria-pressed="${lk.mer.top === m.id}">${merTopThumb(lk, m.id)}<span>${esc(m.name)}</span></button>`).join('')}</div>`);
+    h += sec('Tails', `<div class="grid"><button class="tile none" data-act="merid" data-v="" aria-pressed="${!lk.mer.id}">${NONE_SVG}<span>${esc(tx('None'))}</span></button>${MERMAIDS.map(m => `<button class="tile" data-act="merid" data-v="${m.id}" aria-pressed="${lk.mer.id === m.id}">${merThumb(lk, m.id)}<span>${esc(tx(m.name))}</span></button>`).join('')}</div>`);
+    h += sec('Mermaid tops', `<div class="grid"><button class="tile none" data-act="mertop" data-v="" aria-pressed="${!lk.mer.top}">${NONE_SVG}<span>${esc(tx('None'))}</span></button>${MER_TOPS.map(m => `<button class="tile" data-act="mertop" data-v="${m.id}" aria-pressed="${lk.mer.top === m.id}">${merTopThumb(lk, m.id)}<span>${esc(tx(m.name))}</span></button>`).join('')}</div>`);
     h += sec('Top colour', swatch('mer', 'tc', Z.COLORS, lk.mer.tc, { wrap: true, label: 'Top colour' }));
-    h += '<p class="note">A tail swaps out the bottom and dress, and hides shoes and socks. Try the Under the sea backdrop.</p>';
+    h += `<p class="note">${tx('MER_NOTE')}</p>`;
   } else if (t.id === 'scene') {
-    h += sec('Backdrops', `<div class="grid wide">${Z.SCENES.map((s, i) => `<button class="tile backdrop" data-act="scene" data-v="${s.id}" aria-pressed="${lk.scene === s.id}"><svg viewBox="0 0 600 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${scene(s.id, 'ts' + i)}</svg><span>${esc(s.name)}</span></button>`).join('')}</div>`);
+    h += sec('Backdrops', `<div class="grid wide">${Z.SCENES.map((s, i) => `<button class="tile backdrop" data-act="scene" data-v="${s.id}" aria-pressed="${lk.scene === s.id}"><svg viewBox="0 0 600 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${scene(s.id, 'ts' + i)}</svg><span>${esc(tx(s.name))}</span></button>`).join('')}</div>`);
   } else if (t.multi) {
     h += sec('', grid(t.cat, t.id, { multi: true }));
   } else {
@@ -449,9 +515,17 @@ const drawPane = () => {
     if (C[t.cat].recolor !== false) h += sec('Colour', tintRow(t.id, TINTS, st.tint, it ? it.avg : '#d9a0b8'), { sticky: true, small: it ? it.name : 'pick a style' });
     h += sec(C[t.cat].recolor !== false ? 'Styles' : '', grid(t.cat, t.id));
   }
-  if (NOTES[t.id]) h += `<p class="note">${NOTES[t.id]}</p>`;
+  if (NOTES[t.id]) h += `<p class="note">${esc(tx(NOTES[t.id]))}</p>`;
+  const oldRow = p.querySelector('.dollcards'), keepX = oldRow ? oldRow.scrollLeft : 0;
   p.innerHTML = h;
   p.scrollTop = keep;
+  /* many dolls: the cards scroll sideways; keep the place and show the current doll */
+  const row = p.querySelector('.dollcards.many');
+  if (row) {
+    row.scrollLeft = keepX;
+    const c = row.querySelector('[aria-pressed="true"]');
+    if (c && (c.offsetLeft < row.scrollLeft || c.offsetLeft + c.offsetWidth > row.scrollLeft + row.clientWidth)) row.scrollLeft = c.offsetLeft - 8;
+  }
 };
 const drawAll = () => { drawDoll(); drawDolls(); drawTabs(); drawPane(); tools(); };
 
@@ -484,14 +558,16 @@ const act = (a, el) => {
   if (a === 'doll') switchDoll(+v);
   if (a === 'adddoll') addDoll();
   if (a === 'backups') drawBackups();
+  if (a === 'lang') setLang(v);
+  /* backup reasons are stored in English and translated when shown (reasonText) */
   if (a === 'fresh') addBackup(`Before a fresh outfit for ${cur().name}`);
   if (a === 'fresh') change(lk => { const f = LOOK({}); ['top', 'bottom', 'dress', 'jacket', 'shoes', 'socks', 'acc', 'head', 'wings', 'tail', 'ears', 'mer'].forEach(s => { lk[s] = f[s]; }); });
   if (a === 'remove') {
     if (el.dataset.sure) { addBackup(`Before removing ${cur().name}`); hist.push(snap()); fut.length = 0; state.dolls.splice(state.cur, 1); state.cur = Math.max(0, state.cur - 1); save(); drawAll(); }
-    else { el.dataset.sure = '1'; el.textContent = `Tap again to remove ${cur().name}`; }
+    else { el.dataset.sure = '1'; el.textContent = fx('removeAsk', cur().name); }
   }
 };
-const switchDoll = i => { if (i === state.cur || !state.dolls[i]) return; state.cur = i; save(); drawAll(); sparkle(); };
+const switchDoll = i => { if (i === state.cur || !state.dolls[i]) return; state.cur = i; save(); drawAll(); sparkle(); showCurrentAvatar(); };
 const surpriseOutfit = lk => {
   const r = cat => pick(C[cat].items).id, tint = () => Math.random() < 0.5 ? '' : pick(TINTS).id;
   const roll = Math.random();
@@ -517,12 +593,38 @@ const surpriseOutfit = lk => {
 const addDoll = () => {
   if (state.dolls.length >= MAX_DOLLS) return;
   hist.push(snap()); fut.length = 0;
-  const used = new Set(state.dolls.map(d => d.name));
-  const lk = LOOK({ name: NEW_NAMES.find(n => !used.has(n)) || 'Doll', skin: pick(ART.skins).id, hair: { id: pick(C.hair.items).id, tint: pick(HAIR).id }, face: { expr: 'smile', eyes: pick(Z.EYES)[0], lip: pick(Z.LIPS)[0], shadow: null, blush: '#ff7aa8' },
+  const lk = LOOK({ name: newName(), skin: pick(ART.skins).id, hair: { id: pick(C.hair.items).id, tint: pick(HAIR).id }, face: { expr: 'smile', eyes: pick(Z.EYES)[0], lip: pick(Z.LIPS)[0], shadow: null, blush: '#ff7aa8' },
     fp: { on: true, eyes: '1', pupil: String(1 + Math.floor(Math.random() * 5)), eye: pick(EYE_COLS).id, lash: pick(FP.lashes).id, brow: pick(FP.brows).id, nose: pick(FP.nose).id, mouth: pick(FP.mouth.slice(0, 6)).id, lip: pick(LIP_TINTS).id, decor: [pick(['1', '2', '3'])], ears: '1' } });
   surpriseOutfit(lk);
   state.dolls.push(lk); state.cur = state.dolls.length - 1;
-  save(); drawAll(); sparkle();
+  save(); drawAll(); sparkle(); showCurrentAvatar();
+};
+/* a name no other doll has: the list first, then "Doll 2", "Doll 3" ... */
+const newName = () => {
+  const used = new Set(state.dolls.map(d => d.name));
+  const n = NEW_NAMES.find(x => !used.has(x));
+  if (n) return n;
+  for (let i = 2; ; i++) { const s = tx(`Doll ${i}`); if (!used.has(s)) return s; }
+};
+/* switching language redraws every piece of text */
+const STATIC_TEXT = [['undo', 'Undo', 'Undo'], ['redo', 'Redo', 'Redo'], ['shuffle', 'Surprise outfit', 'Surprise'], ['looks', 'Saved looks', 'Looks'], ['photo', 'Take a picture', 'Photo'], ['show', 'Runway show', 'Show']];
+const applyLang = () => {
+  document.documentElement.lang = lang;
+  STATIC_TEXT.forEach(([id, label, short]) => { const b = $(id); b.setAttribute('aria-label', tx(label)); b.title = tx(label); b.querySelector('span').textContent = tx(short); });
+  $('exitshow').textContent = tx('Back to the closet');
+  $('dolls').setAttribute('aria-label', tx('Your dolls'));
+  document.querySelector('.closet').setAttribute('aria-label', tx('Wardrobe'));
+  $('tabs').setAttribute('aria-label', tx('Wardrobe sections'));
+  $('mclose').setAttribute('aria-label', tx('Close'));
+  $('langcode').textContent = lang === 'tr' ? 'TR' : 'EN';
+  const l = lang === 'tr' ? 'Dil: Türkçe. English için dokun.' : 'Language: English. Tap for Türkçe.';
+  $('lang').setAttribute('aria-label', l); $('lang').title = l;
+};
+const setLang = l => {
+  if (l === lang || !(l === 'en' || (window.ZI18N && window.ZI18N[l]))) return;
+  lang = l;
+  ls.set(LANG_KEY, l);
+  applyLang(); drawAll();
 };
 
 /* ---- saved looks and pictures ---- */
@@ -532,14 +634,14 @@ const closeModal = () => { if (modal.close) modal.close(); else modal.removeAttr
 const lookPic = (lk, pid) => `<div class="lookpic"><svg class="bg" viewBox="0 0 600 720" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${scene(lk.scene, pid + 's')}</svg>${cropBox(layerHTML(layers(lk, pid)), [80 * U, 40 * U, 240 * U, 288 * U]).replace('class="th"', 'class="th" style="position:absolute;inset:0;border-radius:0"').replace(/style="aspect-ratio:[^"]*"/, '')}</div>`;
 const drawLooks = () => {
   const Ls = state.looks;
-  openModal('Saved looks', `<div class="actions" style="margin-top:0"><button class="btn" data-act="savelook">Save ${esc(cur().name)}'s look</button></div>` +
-    (Ls.length ? `<p class="note">Tap a look to dress ${esc(cur().name)} in it.</p><div class="lookgrid">${Ls.map((l, i) => `<div class="look"><button class="look" style="border:0;width:100%;padding:0" data-act="wear" data-v="${i}" aria-label="Wear look ${i + 1}">${lookPic(fixLook(clone(l.look)), nid('lk'))}</button><button class="del" data-act="dellook" data-v="${i}" aria-label="Delete look ${i + 1}">&times;</button></div>`).join('')}</div>`
-      : '<p class="empty">No saved looks yet. Dress a doll up, then save the outfit here to wear it again later.</p>') + '<div class="actions"><button class="btn alt" data-act="open-backups">Save &amp; backups</button></div>');
+  openModal(tx('Saved looks'), `<div class="actions" style="margin-top:0"><button class="btn" data-act="savelook">${esc(fx('saveLook', cur().name))}</button></div>` +
+    (Ls.length ? `<p class="note">${esc(fx('tapLook', cur().name))}</p><div class="lookgrid">${Ls.map((l, i) => `<div class="look"><button class="look" style="border:0;width:100%;padding:0" data-act="wear" data-v="${i}" aria-label="${esc(fx('wearLook', i + 1))}">${lookPic(fixLook(clone(l.look)), nid('lk'))}</button><button class="del" data-act="dellook" data-v="${i}" aria-label="${esc(fx('deleteLook', i + 1))}">&times;</button></div>`).join('')}</div>`
+      : `<p class="empty">${esc(tx('No saved looks yet. Dress a doll up, then save the outfit here to wear it again later.'))}</p>`) + `<div class="actions"><button class="btn alt" data-act="open-backups">${esc(tx('Save & backups'))}</button></div>`);
 };
 const loadImg = src => new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = bad; im.src = src; });
 const svgURL = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
 const photo = async () => {
-  openModal('Picture time', '<p class="empty">Developing your picture…</p>');
+  openModal(tx('Picture time'), `<p class="empty">${esc(tx('Developing your picture…'))}</p>`);
   const lk = cur(), S = 2, PW = 600 * S, PH = 720 * S;
   try {
     const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
@@ -559,18 +661,24 @@ const photo = async () => {
     ctx.font = '400 54px Shrikhand, Georgia, serif'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#b81d63'; ctx.lineWidth = 10; ctx.textAlign = 'right';
     ctx.strokeText('zeysezhal', PW - 40, PH - 40); ctx.fillText('zeysezhal', PW - 40, PH - 40);
     const src = cv.toDataURL('image/png');
-    $('mbody').innerHTML = `<img class="snap" src="${src}" alt="${esc(lk.name)} dressed up"><p class="note">Press and hold the picture (or right-click it) to save or share it.</p><div class="actions"><a class="btn" href="${src}" download="${esc(lk.name.toLowerCase())}-zeysezhal.png">Download</a><button class="btn alt" data-act="close">Done</button></div>`;
+    $('mbody').innerHTML = `<img class="snap" src="${src}" alt="${esc(fx('dressedUp', lk.name))}"><p class="note">${esc(tx('Press and hold the picture (or right-click it) to save or share it.'))}</p><div class="actions"><a class="btn" href="${src}" download="${esc(lk.name.toLowerCase())}-zeysezhal.png">${esc(tx('Download'))}</a><button class="btn alt" data-act="close">${esc(tx('Done'))}</button></div>`;
   } catch (e) {
-    $('mbody').innerHTML = '<p class="empty">Sorry, the picture could not be made on this device.</p><div class="actions"><button class="btn alt" data-act="close">Done</button></div>';
+    $('mbody').innerHTML = `<p class="empty">${esc(tx('Sorry, the picture could not be made on this device.'))}</p><div class="actions"><button class="btn alt" data-act="close">${esc(tx('Done'))}</button></div>`;
   }
 };
 
 /* ---- backups: automatic list, backup codes and files ---- */
-const fmtTime = t => { try { return new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return new Date(t).toLocaleString(); } };
+const fmtTime = t => { try { return new Date(t).toLocaleString(lang === 'tr' ? 'tr-TR' : [], { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return new Date(t).toLocaleString(); } };
+const reasonText = r => {
+  r = r || 'Automatic';
+  let m = /^Before a fresh outfit for (.+)$/.exec(r); if (m) return fx('bkFresh', m[1]);
+  m = /^Before removing (.+)$/.exec(r); if (m) return fx('bkRemove', m[1]);
+  return tx(r);
+};
 const localDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const backupCode = () => 'ZEYSEZHAL-SAVE ' + JSON.stringify(snapshotData());
 const readCode = txt => { txt = String(txt || '').trim(); const i = txt.indexOf('{'); const s = i >= 0 ? parse(txt.slice(i)) : null; return validSave(s) ? s : null; };
-const describeSave = s => `${s.dolls.length} doll${s.dolls.length === 1 ? '' : 's'} (${s.dolls.map(d => esc(String(d.name || 'Doll'))).join(', ')})${(s.looks || []).length ? ` and ${s.looks.length} saved look${s.looks.length === 1 ? '' : 's'}` : ''}`;
+const describeSave = s => fx('saveDesc', s.dolls.length, s.dolls.map(d => esc(String(d.name || tx('Doll')))).join(', '), (s.looks || []).length);
 const useSave = (raw, reason) => {
   addBackup(reason);
   const keep = { importedClassic: state.importedClassic || raw.importedClassic, classicAsked: state.classicAsked || raw.classicAsked };
@@ -580,17 +688,18 @@ const useSave = (raw, reason) => {
 };
 const drawBackups = (msg = '') => {
   const list = readBackups(), c = classicSave();
-  openModal('Save & backups', `<div class="bk">${msg ? `<p class="ok">${msg}</p>` : ''}
-<p class="note" style="margin-top:0">Your dolls save themselves on this device after every change, and backups are made automatically. To keep them safe for good, or to move them to another phone, browser or link, copy a backup code or download a backup file.</p>
-<div class="actions"><button class="btn" data-act="bk-copy">Copy backup code</button><button class="btn alt" data-act="bk-file">Download backup file</button></div>
-<textarea id="bk-out" readonly hidden aria-label="Backup code"></textarea>
-<h3>Restore</h3>
-<p class="note">Paste a backup code, or choose a backup file. Your current dolls are backed up first, so nothing is lost.</p>
-<textarea id="bk-in" placeholder="Paste a backup code here" aria-label="Backup code to restore"></textarea>
-<div class="actions"><button class="btn" data-act="bk-restore">Restore</button><label class="btn alt" for="bk-filein">Choose file</label><input type="file" id="bk-filein" accept=".json,.txt,application/json,text/plain" hidden></div>
-${c ? `<h3>Dolls from the classic version</h3><p class="note">${describeSave(c)}. ${state.importedClassic ? 'They were brought back already; you can bring them back again.' : 'Bring them into this game; their outfits are matched to the closest hand-drawn clothes.'}</p><div class="actions"><button class="btn alt" data-act="classic-in">Bring them back</button></div>` : ''}
-<h3>Automatic backups</h3>
-${list.length ? list.map((b, i) => `<div class="bkrow"><span><b>${esc(fmtTime(b.t))}</b><small>${esc(b.reason || 'Automatic')}: ${describeSave(b.data)}</small></span><button class="chip" data-act="bk-auto" data-v="${i}">Restore</button></div>`).join('') : '<p class="note">None yet. They appear as you play.</p>'}
+  const t = s => esc(tx(s));
+  openModal(tx('Save & backups'), `<div class="bk">${msg ? `<p class="ok">${msg}</p>` : ''}
+<p class="note" style="margin-top:0">${tx('BK_INTRO')}</p>
+<div class="actions"><button class="btn" data-act="bk-copy">${t('Copy backup code')}</button><button class="btn alt" data-act="bk-file">${t('Download backup file')}</button></div>
+<textarea id="bk-out" readonly hidden aria-label="${t('Backup code')}"></textarea>
+<h3>${t('Restore')}</h3>
+<p class="note">${tx('BK_RESTORE')}</p>
+<textarea id="bk-in" placeholder="${t('Paste a backup code here')}" aria-label="${t('Backup code to restore')}"></textarea>
+<div class="actions"><button class="btn" data-act="bk-restore">${t('Restore')}</button><label class="btn alt" for="bk-filein">${t('Choose file')}</label><input type="file" id="bk-filein" accept=".json,.txt,application/json,text/plain" hidden></div>
+${c ? `<h3>${t('Dolls from the classic version')}</h3><p class="note">${describeSave(c)}. ${state.importedClassic ? t('They were brought back already; you can bring them back again.') : t('Bring them into this game; their outfits are matched to the closest hand-drawn clothes.')}</p><div class="actions"><button class="btn alt" data-act="classic-in">${t('Bring them back')}</button></div>` : ''}
+<h3>${t('Automatic backups')}</h3>
+${list.length ? list.map((b, i) => `<div class="bkrow"><span><b>${esc(fmtTime(b.t))}</b><small>${esc(reasonText(b.reason))}: ${describeSave(b.data)}</small></span><button class="chip" data-act="bk-auto" data-v="${i}">${t('Restore')}</button></div>`).join('') : `<p class="note">${t('None yet. They appear as you play.')}</p>`}
 </div>`);
 };
 const copyText = async (txt, el) => {
@@ -664,7 +773,7 @@ const bringBackClassic = async () => {
   const all = [...conv, ...state.dolls.filter(d => !isUntouchedDefault(d))];
   const extra = all.slice(MAX_DOLLS);
   state.dolls = all.slice(0, MAX_DOLLS); state.cur = 0;
-  /* dolls that do not fit (6 at most) are kept as saved looks, so nothing is lost */
+  /* dolls that do not fit (MAX_DOLLS at most) are kept as saved looks, so nothing is lost */
   state.looks = [...extra.map(l => ({ look: l, t: Date.now() })), ...looks, ...state.looks].slice(0, 60);
   state.importedClassic = true; state.classicAsked = true;
   hist.length = 0; fut.length = 0;
@@ -674,7 +783,7 @@ const bringBackClassic = async () => {
 const askClassic = () => {
   const c = classicSave();
   if (!c || state.importedClassic || state.classicAsked) return;
-  openModal('Your dolls are safe', `<p style="margin-top:0">We found your dolls from the earlier version of zeysezhal: <b>${describeSave(c)}</b>.</p><p class="note">Bring them into the new hand-drawn game? Their hair, face and outfits are matched to the closest new pieces. They also stay in the classic game.</p><div class="actions"><button class="btn" data-act="classic-in">Bring them back</button><button class="btn alt" data-act="classic-skip">Not now</button></div>`);
+  openModal(tx('Your dolls are safe'), `<p style="margin-top:0">${fx('foundClassic', describeSave(c))}</p><p class="note">${tx('CLASSIC_ASK')}</p><div class="actions"><button class="btn" data-act="classic-in">${esc(tx('Bring them back'))}</button><button class="btn alt" data-act="classic-skip">${esc(tx('Not now'))}</button></div>`);
 };
 
 /* ---- wiring ---- */
@@ -693,8 +802,11 @@ const start = async data => {
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* not supported */ }
   addEventListener('pagehide', () => save());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
+  applyLang();
   drawAll();
+  showCurrentAvatar();
   askClassic();
+  $('lang').addEventListener('click', () => setLang(lang === 'tr' ? 'en' : 'tr'));
   $('pane').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act, b); });
   $('pane').addEventListener('change', e => { if (e.target.id === 'doll-name') { const v = e.target.value.trim().slice(0, 16); if (v && v !== cur().name) change(lk => { lk.name = v; }, { dolls: true, spark: false }); } });
   $('tabs').addEventListener('click', e => {
@@ -725,22 +837,22 @@ const start = async data => {
     if (a === 'open-backups') drawBackups();
     if (a === 'savelook') { state.looks.unshift({ look: clone(cur()), t: Date.now() }); state.looks = state.looks.slice(0, 60); save(); drawLooks(); }
     if (a === 'dellook') { addBackup('Before deleting a saved look'); state.looks.splice(v, 1); save(); drawLooks(); }
-    if (a === 'bk-copy') copyText(backupCode(), $('bk-out')).then(ok => { if (ok) b.textContent = 'Copied! Keep it somewhere safe'; });
+    if (a === 'bk-copy') copyText(backupCode(), $('bk-out')).then(ok => { if (ok) b.textContent = tx('Copied! Keep it somewhere safe'); });
     if (a === 'bk-file') { if (!downloadBackup()) copyText(backupCode(), $('bk-out')); }
     if (a === 'bk-restore') {
       const raw = readCode($('bk-in').value);
-      if (!raw) { $('bk-in').setCustomValidity('That does not look like a zeysezhal backup'); $('bk-in').reportValidity(); return; }
-      useSave(raw, 'Before restoring a backup code'); drawBackups(`Restored ${describeSave(raw)}.`);
+      if (!raw) { $('bk-in').setCustomValidity(tx('That does not look like a zeysezhal backup')); $('bk-in').reportValidity(); return; }
+      useSave(raw, 'Before restoring a backup code'); drawBackups(fx('restored', describeSave(raw)));
     }
-    if (a === 'bk-auto') { const bk = readBackups()[v]; if (bk) { useSave(bk.data, 'Before restoring an automatic backup'); drawBackups(`Restored the backup from ${esc(fmtTime(bk.t))}.`); } }
-    if (a === 'classic-in') bringBackClassic().then(r => { if (r) drawBackups(`Welcome back! ${r.dolls} doll${r.dolls === 1 ? ' is' : 's are'} here again${r.extra ? `; ${r.extra} more ${r.extra === 1 ? 'is' : 'are'} kept in Saved looks, because 6 dolls fit at once` : ''}.`); });
+    if (a === 'bk-auto') { const bk = readBackups()[v]; if (bk) { useSave(bk.data, 'Before restoring an automatic backup'); drawBackups(fx('restoredFrom', esc(fmtTime(bk.t)))); } }
+    if (a === 'classic-in') bringBackClassic().then(r => { if (r) drawBackups(fx('welcomeBack', r.dolls, r.extra, MAX_DOLLS)); });
     if (a === 'classic-skip') { state.classicAsked = true; save(); closeModal(); }
     if (a === 'wear' && state.looks[v]) { const L = clone(state.looks[v].look); change(lk => { const name = lk.name; Object.assign(lk, L, { name }); fixLook(lk); }, { dolls: true }); closeModal(); }
   });
   modal.addEventListener('change', e => {
     if (e.target.id !== 'bk-filein' || !e.target.files[0]) return;
     const rd = new FileReader();
-    rd.onload = () => { const box = $('bk-in'); box.value = String(rd.result || ''); const raw = readCode(box.value); box.setCustomValidity(''); if (raw) $('bk-in').insertAdjacentHTML('beforebegin', `<p class="ok">File read: ${describeSave(raw)}. Press Restore to use it.</p>`); };
+    rd.onload = () => { const box = $('bk-in'); box.value = String(rd.result || ''); const raw = readCode(box.value); box.setCustomValidity(''); if (raw) $('bk-in').insertAdjacentHTML('beforebegin', `<p class="ok">${fx('fileRead', describeSave(raw))}</p>`); };
     rd.readAsText(e.target.files[0]);
   });
   modal.addEventListener('input', e => { if (e.target.id === 'bk-in') e.target.setCustomValidity(''); });

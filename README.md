@@ -11,6 +11,8 @@ Pick a doll, then dress her from a big wardrobe: tops, bottoms, dresses, jackets
 - **Photo** makes a picture of your doll.
 - **Show** hides the wardrobe for a runway moment.
 - Undo and redo work for every change. Dolls and looks are saved in the browser.
+- Up to 30 dolls, each with her own outfit.
+- **English and Turkish (Türkçe).** Phones set to Turkish start in Turkish. Switch with the globe button at the top or in the *Doll* tab; the choice is remembered.
 
 ## Play
 
@@ -52,4 +54,5 @@ Plain HTML, CSS and JavaScript with no build step. Everything is drawn as SVG in
 | `js/render.js` | puts a doll and her outfit together |
 | `js/app.js` | game state and the wardrobe screen (classic) |
 | `js/hand.js` | the hand-drawn main game: layers, wardrobe, mermaid tails, saved looks, photos |
+| `js/i18n.js` | Turkish text for the main game, keyed by the English wording (add an entry here when adding an item) |
 | `assets/` | the hand-drawn pictures (resized from the DOLL packs) and their lists |
