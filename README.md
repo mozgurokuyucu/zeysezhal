@@ -2,7 +2,7 @@
 
 A dress-up game with fashion dolls, made for phones and played in the browser.
 
-The main game (`index.html`) uses hand-drawn art from the DOLL packs by **Maelle Marylloup** ([maellemarylloup.itch.io](https://maellemarylloup.itch.io/)): the base doll, the feminine casual outfits, the fantasy outfits and the face elements. The mermaid tails, backdrops and the alternative "game face" are drawn by this project. The original version with code-drawn dolls is still playable at `classic.html`.
+The main game (`index.html`) uses hand-drawn art from the DOLL packs by **Maelle Marylloup** ([maellemarylloup.itch.io](https://maellemarylloup.itch.io/)): the base doll, the feminine casual outfits, the fantasy outfits and the face elements. The mermaid tails, backdrops and the alternative "game face" are drawn by this project. The 32 ruffled skirts (ids `h1`–`h32` under Bottoms) and 16 bags (the Bags tab) are cut out of the *hale1* picture sheets and fitted to the doll; with those skirts and with a bag, her forearms and hands are drawn again on top so she holds the bag and the wide skirts do not hide her hands. The original version with code-drawn dolls is still playable at `classic.html`.
 
 Pick a doll, then dress her from a big wardrobe: tops, bottoms, dresses, jackets, shoes, socks and tights, hats, glasses, jewellery, bags, wings and pets. Every item comes in 32 colours and 18 prints. You can also change hairstyles, hair colour, skin tone, eyes, expression and makeup, and choose a backdrop.
 
@@ -58,4 +58,4 @@ Plain HTML, CSS and JavaScript with no build step. Everything is drawn as SVG in
 | `js/app.js` | game state and the wardrobe screen (classic) |
 | `js/hand.js` | the hand-drawn main game: layers, wardrobe, mermaid tails, saved looks, photos |
 | `js/i18n.js` | Turkish text for the main game, keyed by the English wording (add an entry here when adding an item) |
-| `assets/` | the hand-drawn pictures (resized from the DOLL packs) and their lists |
+| `assets/` | the hand-drawn pictures (resized from the DOLL packs, plus the hale1 skirts and bags) and their lists; `assets/arms/` holds the forearms and hands for each skin tone |

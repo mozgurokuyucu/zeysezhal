@@ -288,7 +288,7 @@ const blank = () => ({ id: null, tint: '' });
 const LOOK = o => Object.assign({
   name: 'Doll', skin: 'b', hair: { id: '6', tint: '' }, bangs: { id: null },
   top: blank(), bottom: blank(), dress: blank(), jacket: blank(), shoes: blank(), socks: blank(),
-  acc: { ids: [] }, head: { id: null }, wings: blank(), tail: blank(), ears: blank(), under: { id: 'bra', tint: '' },
+  acc: { ids: [] }, bag: blank(), head: { id: null }, wings: blank(), tail: blank(), ears: blank(), under: { id: 'bra', tint: '' },
   mer: { id: null, c: '#0f9d6e', top: null, tc: '#ffd1e6', p: 'scales' },
   face: { expr: 'smile', eyes: '#6b3e26', lip: '#f06aa0', shadow: null, blush: '#ff7aa8', freckles: false, mole: false }, scene: 'boutique',
   fp: clone(FP_DEFAULT)
@@ -431,9 +431,19 @@ const layers = (lk, pid) => {
   L.push({ src: `assets/body/${skin.id}_${underId}${merTop ? '_b' : ''}.webp`, clip: mer ? LEG_CUT : '' });
   if (!mer) { add('socks', lk.socks); add('shoes', lk.shoes); }
   if (lk.dress.id) add('dress', lk.dress);
-  else { if (mer) L.push({ svg: tailSVG(lk.mer, pid + 't') }); else add('bottom', lk.bottom); add('top', lk.top); }
+  else {
+    if (mer) L.push({ svg: tailSVG(lk.mer, pid + 't') });
+    else {
+      add('bottom', lk.bottom);
+      /* the full ruffled skirts reach past the hands, so the forearms and hands go back on top (under any top or jacket) */
+      const b = item('bottom', lk.bottom.id); if (b && b.arms) L.push({ src: `assets/arms/${skin.id}.webp` });
+    }
+    add('top', lk.top);
+  }
   if (lk.mer.top && !lk.dress.id) L.push({ svg: merTopSVG(lk.mer.top, lk.mer.tc, pid + 'm') });
   add('jacket', lk.jacket);
+  /* a bag hangs from her right hand: the hand is drawn again over the handle so she holds it */
+  if (item('bag', lk.bag.id)) { add('bag', lk.bag); L.push({ src: `assets/arms/${skin.id}_hand.webp` }); }
   (lk.acc.ids || []).forEach(id => { const it = item('acc', id); if (it) L.push({ src: it.src }); });
   if (lk.fp.on) { const ear = fpFind('ears', lk.fp.ears); if (ear) L.push({ src: ear.src }); fpLayers(lk, L); }
   else L.push({ svg: faceMarkup(lk) });
@@ -499,7 +509,7 @@ const sparkle = (y = 450) => {
   for (let i = 0; i < 7; i++) { const x = 300 + (r() - 0.5) * 300, yy = y + (r() - 0.5) * 200, s = 10 + r() * 12; m += `<path class="tw" style="animation-delay:${(i * 0.05).toFixed(2)}s" d="${Z.star(x, yy, s, s * 0.32, 4)}" fill="${i % 2 ? '#ffd23f' : '#ffffff'}" stroke="#e5307f" stroke-width="1.4"/>`; }
   $('sparkle').innerHTML = m;
 };
-const AT = { top: 330, bottom: 560, dress: 450, jacket: 350, shoes: 820, socks: 700, acc: 300, head: 140, wings: 340, tail: 600, ears: 120, under: 380, hair: 160, face: 170, mer: 600, skin: 450 };
+const AT = { top: 330, bottom: 560, dress: 450, jacket: 350, shoes: 820, socks: 700, acc: 300, bag: 520, head: 140, wings: 340, tail: 600, ears: 120, under: 380, hair: 160, face: 170, mer: 600, skin: 450 };
 
 /* ---- changes, undo, redo ---- */
 const snap = () => JSON.stringify({ dolls: state.dolls, cur: state.cur });
@@ -530,7 +540,7 @@ const TABS = [
   { id: 'skin', label: 'Doll' }, { id: 'hair', label: 'Hair', cat: 'hair' }, { id: 'face', label: 'Face' },
   { id: 'dress', label: 'Dresses', cat: 'dress' }, { id: 'top', label: 'Tops', cat: 'top' }, { id: 'bottom', label: 'Bottoms', cat: 'bottom' },
   { id: 'mer', label: 'Mermaid' }, { id: 'jacket', label: 'Jackets', cat: 'jacket' }, { id: 'shoes', label: 'Shoes', cat: 'shoes' },
-  { id: 'socks', label: 'Socks', cat: 'socks' }, { id: 'acc', label: 'Jewelry', cat: 'acc', multi: true }, { id: 'head', label: 'Head', cat: 'head' },
+  { id: 'socks', label: 'Socks', cat: 'socks' }, { id: 'bag', label: 'Bags', cat: 'bag' }, { id: 'acc', label: 'Jewelry', cat: 'acc', multi: true }, { id: 'head', label: 'Head', cat: 'head' },
   { id: 'wings', label: 'Wings', cat: 'wings' }, { id: 'tail', label: 'Tails', cat: 'tail' }, { id: 'ears', label: 'Ears', cat: 'ears' },
   { id: 'under', label: 'Basics', cat: 'under' }, { id: 'scene', label: 'Scenes' }
 ];
@@ -689,7 +699,7 @@ const act = (a, el) => {
   if (a === 'lang') setLang(v);
   /* backup reasons are stored in English and translated when shown (reasonText) */
   if (a === 'fresh') addBackup(`Before a fresh outfit for ${cur().name}`);
-  if (a === 'fresh') change(lk => { const f = LOOK({}); ['top', 'bottom', 'dress', 'jacket', 'shoes', 'socks', 'acc', 'head', 'wings', 'tail', 'ears', 'mer'].forEach(s => { lk[s] = f[s]; }); });
+  if (a === 'fresh') change(lk => { const f = LOOK({}); ['top', 'bottom', 'dress', 'jacket', 'shoes', 'socks', 'acc', 'bag', 'head', 'wings', 'tail', 'ears', 'mer'].forEach(s => { lk[s] = f[s]; }); });
   if (a === 'remove') {
     if (el.dataset.sure) { addBackup(`Before removing ${cur().name}`); hist.push(snap()); fut.length = 0; state.dolls.splice(state.cur, 1); state.cur = Math.max(0, state.cur - 1); save(); drawAll(); }
     else { el.dataset.sure = '1'; el.textContent = fx('removeAsk', cur().name); }
@@ -709,6 +719,7 @@ const surpriseOutfit = lk => {
   if (Math.random() < 0.5) lk.hair = { id: r('hair'), tint: pick(HAIR).id };
   lk.bangs = { id: Math.random() < 0.35 ? r('bangs') : null };
   lk.acc.ids = Math.random() < 0.7 ? [r('acc')] : [];
+  lk.bag = Math.random() < 0.3 ? { id: r('bag'), tint: '' } : blank();
   lk.head = { id: Math.random() < 0.2 ? r('head') : null };
   lk.wings = Math.random() < 0.15 ? { id: r('wings'), tint: '' } : blank();
   lk.ears = Math.random() < 0.1 ? { id: r('ears'), tint: '' } : blank();
@@ -948,7 +959,7 @@ const nearest = (list, hex, get) => list.reduce((best, it) => dist(get(it), hex)
 const HAIR_MAP = { long: '8', waves: '6', bangs: '8', curtain: '6', bob: '1', lob: '4', pixie: '3', pony: '10', pigtails: '9', bun: '5', spacebuns: '5', halfup: '6', braid: '9', twinbraids: '9', afro: '7', curls: '7', boxbraids: '8', sidesweep: '4', short: '3' };
 const HAIR_HEX = { '': '#8b6a4c', dark: '#5a4030', black: '#2a2224', blonde: '#e7c87a', platinum: '#efe6d0', auburn: '#a8502c', copper: '#d0703a', pink: '#f0a0c8', lavender: '#c0a8f0', blue: '#6a9ae0' };
 const LIP_HEX = { '': '#c8505e', pink: '#f06aa0', coral: '#ff6f61', berry: '#9c2a5a', plum: '#6d2d6b', nude: '#d98f84' };
-const CLASSIC_CATS = { top: 'top', bottom: 'bottom', dress: 'dress', pjs: 'dress', outer: 'jacket', shoes: 'shoes', legwear: 'socks' };
+const CLASSIC_CATS = { top: 'top', bottom: 'bottom', dress: 'dress', pjs: 'dress', outer: 'jacket', shoes: 'shoes', legwear: 'socks', bag: 'bag' };
 const convertClassic = (c, ITEMS) => {
   const S = c.slots || {}, f = c.face || {}, hr = c.hair || {};
   const lk = LOOK({ name: c.name || 'Doll' });
