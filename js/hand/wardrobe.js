@@ -1,7 +1,7 @@
 /* zeysezhal: the wardrobe drawer: tabs, tiles and colours */
 (() => {
 'use strict';
-const G = window.G, { esc, tx, clone, cropBox, LEG_CUT, tailSVG, nid, merTopSVG, fixLook, DEFAULTS, C, thumb, tintF, HAIR, headPic, scene, $, cur, TINTS, ART, fpFind, fpLayers, layerHTML, FP, MAX_DOLLS, fx, EYE_COLS, LIP_TINTS, EXPR, Z, MER_COLORS, MERMAIDS, MER_PATTERNS, merPatSwatch, MER_TOPS, item } = G;
+const G = window.G, { esc, tx, clone, cropBox, LEG_CUT, tailSVG, nid, merTopSVG, fixLook, DEFAULTS, C, thumb, tintF, HAIR, headPic, scene, $, cur, TINTS, ART, skinOf, earLayer, fpLayers, layerHTML, FP, MAX_DOLLS, fx, EYE_COLS, LIP_TINTS, EXPR, Z, MER_COLORS, MERMAIDS, MER_PATTERNS, merPatSwatch, MER_TOPS, item } = G;
 
 G.tab = 'dress';
 /* ---- the drawer ---- */
@@ -50,9 +50,7 @@ const FACE_TILE = [236, 134, 128, 136], EAR_TILE = [196, 150, 208, 110];
 const fpTile = (lk, field, value, crop = FACE_TILE) => {
   const l2 = clone(lk);
   if (field === 'decor') { if (!l2.fp.decor.includes(value)) l2.fp.decor.push(value); } else l2.fp[field] = value;
-  const skin = ART.skins.find(s => s.id === l2.skin) || ART.skins[0];
-  const L = [{ src: skin.src }];
-  const ear = fpFind('ears', l2.fp.ears); if (ear) L.push({ src: ear.src });
+  const L = [{ src: skinOf(l2).src }, ...earLayer(l2)];
   fpLayers(l2, L);
   return cropBox(layerHTML(L), crop);
 };
@@ -66,7 +64,7 @@ const fpGrid = (lk, key, o = {}) => {
 };
 const NOTES = {
   dress: 'Picking a dress swaps out the top, bottom and mermaid tail.',
-  top: 'Picking a top swaps out the dress.', bottom: 'Picking a bottom swaps out the dress and mermaid tail.',
+  top: 'Picking a top swaps out the dress and mermaid top.', bottom: 'Picking a bottom swaps out the dress and mermaid tail.',
   under: 'Basics always stay on under the clothes.', acc: 'Pick as many as you like.'
 };
 const drawPane = () => {
@@ -98,7 +96,7 @@ const drawPane = () => {
       h += sec('Cheeks', fpGrid(lk, 'decor', { none: true }), { small: 'pick as many as you like' });
       h += sec('Ears', fpGrid(lk, 'ears', { none: true }));
     } else {
-    h += sec('Expression', `<div class="grid">${EXPR.map(([e, n]) => `<button class="tile sq" data-act="face" data-k="expr" data-v="${e}" aria-pressed="${lk.face.expr === e}"><svg viewBox="114 78 72 66" aria-hidden="true">${Z.B.drawHead({ skin: (ART.skins.find(s => s.id === lk.skin) || ART.skins[0]).avg, eyes: lk.face.eyes, hair: { color: '#5a3b26' }, face: Object.assign({}, lk.face, { expr: e }) })}</svg><span>${esc(tx(n))}</span></button>`).join('')}</div>`);
+    h += sec('Expression', `<div class="grid">${EXPR.map(([e, n]) => `<button class="tile sq" data-act="face" data-k="expr" data-v="${e}" aria-pressed="${lk.face.expr === e}"><svg viewBox="114 78 72 66" aria-hidden="true">${Z.B.drawHead({ skin: skinOf(lk).avg, eyes: lk.face.eyes, hair: { color: '#5a3b26' }, face: Object.assign({}, lk.face, { expr: e }) })}</svg><span>${esc(tx(n))}</span></button>`).join('')}</div>`);
     h += sec('Eyes', swatch('face', 'eyes', Z.EYES, lk.face.eyes, { wrap: true, label: 'Eye colour' }));
     h += sec('Lips', swatch('face', 'lip', Z.LIPS, lk.face.lip, { wrap: true, label: 'Lip colour' }));
     h += sec('Eyeshadow', swatch('face', 'shadow', Z.SHADOWS, lk.face.shadow, { wrap: true, none: true, label: 'Eyeshadow' }));

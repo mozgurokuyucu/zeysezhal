@@ -18,6 +18,8 @@ and
   light   true: pale cloth, so do not look for white and light skin by yourself (false: do look)
   straps  lines [x0, y0, x1, y1] that were too thin to survive and are drawn again
   spikes  false: leave thin wedges between arm and body alone
+  sheer   black lace: the old model's skin in it becomes see-through, so the doll's own skin shows (polygons: the white
+          paper in here too). On skirts and shorts it gets a black lining down to the end of the basics instead.
 """
 import io, json, subprocess, sys
 from multiprocessing import Pool
@@ -223,13 +225,34 @@ def draw(rgb, solid, hems, calm):
     return np.clip(out + .5, 0, 255).astype(np.uint8)
 
 
+def see_through(img, piece, places):
+    """black lace over the old model's skin or white paper, turned into black lace over nothing"""
+    p = img[..., :3].astype(np.float32)
+    lum = p.mean(2)
+    warm = np.clip(((p[..., 0] - p[..., 2]) / np.maximum(lum, 1) - .1) / .1, 0, 1)
+    thin = warm * np.clip(lum / 172, 0, .84)                     # how much of what is behind the lace comes through
+    grey = area(places) & (warm < .5)
+    thin = np.where(grey, np.clip((lum - 40) / 190, 0, .84), thin)
+    behind = np.where(grey[..., None], np.array([232., 232., 232.]), np.array([200., 163., 156.]))
+    lace = np.clip((p - thin[..., None] * behind) / (1 - thin[..., None]), 0, 60)
+    lining = (YY < 492) & piece.startswith('bottom/') & ~grey
+    out = img.astype(np.float32)
+    out[..., :3] = np.where((thin > .03)[..., None], np.where(lining[..., None], lace * (1 - thin[..., None]) + thin[..., None] * 66, lace), p)
+    out[..., 3] = np.where(lining, img[..., 3], img[..., 3] * (1 - np.where(thin > .03, thin, 0)))
+    return np.clip(out + .5, 0, 255).astype(np.uint8)
+
+
 def run(job):
     piece, out, marks = job
     a = original(piece)
-    rgb, solid, hems = clean(piece, a, SETTINGS.get(piece, {}))
+    cfg = SETTINGS.get(piece, {})
+    rgb, solid, hems = clean(piece, a, cfg)
+    img = draw(rgb, solid, hems, 1.0 if piece.startswith('bag/') else 1.7)
+    if 'sheer' in cfg:
+        img = see_through(img, piece, cfg['sheer'])
     f = Path(out) / f'assets/{piece}.webp'
     f.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(draw(rgb, solid, hems, 1.0 if piece.startswith('bag/') else 1.7), 'RGBA').save(f, 'WEBP', quality=88, alpha_quality=100, method=5)
+    Image.fromarray(img, 'RGBA').save(f, 'WEBP', quality=88, alpha_quality=100, method=5)
     gone = (a[..., 3] > 110) & ~solid
     if marks:
         a = a.copy(); a[gone] = [255, 0, 255, 255]; a[solid & (a[..., 3] <= 110)] = [0, 90, 255, 255]

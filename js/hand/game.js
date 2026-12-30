@@ -83,9 +83,10 @@ const deleteLook = i => {
 };
 /* the Save button ticks green each time the game has saved itself, and keeps a red mark for as long as it cannot */
 let savedTimer = 0, warned = false;
+const nameSave = () => { const b = $('savebtn'), label = tx(saved.ok ? 'Save & load' : 'Save & load: your dolls are not being saved'); b.setAttribute('aria-label', label); b.title = label; };
 const showSaved = ok => {
-  const b = $('savebtn'), label = tx(ok ? 'Save & load' : 'Save & load: your dolls are not being saved');
-  b.classList.toggle('unsaved', !ok); b.setAttribute('aria-label', label); b.title = label;
+  const b = $('savebtn');
+  b.classList.toggle('unsaved', !ok); nameSave();
   if (ok && started) { b.classList.add('saved'); clearTimeout(savedTimer); savedTimer = setTimeout(() => b.classList.remove('saved'), 1300); }
   if (!ok) b.classList.remove('saved');
   if (!ok && !warned) { warned = true; toast(tx('NOT_SAVED'), tx('What can I do?'), () => drawSaveHub(), 0); }
@@ -101,7 +102,7 @@ const act = (a, el) => {
     const st = lk[k];
     st.id = v ? (st.id === v && C[el.dataset.cat].optional !== false ? null : v) : null;
     if (st.id && k === 'dress') { lk.top.id = null; lk.bottom.id = null; lk.mer.id = null; lk.mer.top = null; }
-    if (st.id && k === 'top') lk.dress.id = null;
+    if (st.id && k === 'top') { lk.dress.id = null; lk.mer.top = null; }
     if (st.id && k === 'bottom') { lk.dress.id = null; lk.mer.id = null; }
   }, { at: AT[k], dolls: k === 'hair' || k === 'bangs' });
   if (a === 'multi') change(lk => { const ids = lk[k].ids; const i = ids.indexOf(v); if (i >= 0) ids.splice(i, 1); else ids.push(v); }, { at: AT.acc });
@@ -117,7 +118,7 @@ const act = (a, el) => {
   if (a === 'fpeye') change(lk => { lk.fp.eye = v; }, { at: AT.face, dolls: true });
   if (a === 'fplip') change(lk => { lk.fp.lip = v; }, { at: AT.face, dolls: true });
   if (a === 'merid') change(lk => { lk.mer.id = v || null; if (v) { lk.dress.id = null; lk.bottom.id = null; } }, { at: AT.mer });
-  if (a === 'mertop') change(lk => { lk.mer.top = v || null; if (v) lk.dress.id = null; }, { at: 340 });
+  if (a === 'mertop') change(lk => { lk.mer.top = v || null; if (v) { lk.dress.id = null; lk.top.id = null; } }, { at: 340 });
   if (a === 'mer') change(lk => { lk.mer[k] = v; }, { at: k === 'c' ? AT.mer : 340 });
   if (a === 'scene') change(lk => { lk.scene = v; }, { spark: false });
   if (a === 'doll') switchDoll(+v);
@@ -154,6 +155,7 @@ const STATIC_TEXT = [['undo', 'Undo', 'Undo'], ['redo', 'Redo', 'Redo'], ['saveb
 const applyLang = () => {
   document.documentElement.lang = G.lang;
   STATIC_TEXT.forEach(([id, label, short]) => { const b = $(id); b.setAttribute('aria-label', tx(label)); b.title = tx(label); b.querySelector('span').textContent = tx(short); });
+  nameSave();
   $('exitshow').textContent = tx('Back to the closet');
   $('dolls').setAttribute('aria-label', tx('Your dolls'));
   document.querySelector('.closet').setAttribute('aria-label', tx('Wardrobe'));
