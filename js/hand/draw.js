@@ -1,7 +1,7 @@
 /* zeysezhal: turns a look into picture layers, thumbnails and little portraits */
 (() => {
 'use strict';
-const G = window.G, { FP, EYE_COLS, BROW_F, tintF, LIP_TINTS, C, HAIR, ART, W, H, U, Z, TINTS, LEG_CUT, tailSVG, merTopSVG, scene, fixLook, clone, esc, tx } = G;
+const G = window.G, { FP, EYE_COLS, BROW_F, tintF, LIP_TINTS, C, HAIR, ART, W, H, U, Z, tintFor, LEG_CUT, tailSVG, merTopSVG, scene, fixLook, clone, esc, tx } = G;
 
 const fpFind = (k, id) => FP[k].find(x => x.id === id);
 /* stand-ins at draw time only (the saved choice is kept): a missing skin is drawn as "Fair" */
@@ -28,7 +28,7 @@ const faceMarkup = lk => {
 };
 const layers = (lk, pid) => {
   const L = [];
-  const add = (cat, st, part = 'src', list = TINTS) => { const it = item(cat, st.id); if (it && it[part]) L.push({ src: it[part], f: tintF(list, st.tint) }); };
+  const add = (cat, st, part = 'src') => { const it = item(cat, st.id); if (it && it[part]) L.push({ src: it[part], f: tintFor(it, st.tint) }); };
   const mer = lk.mer.id && !lk.dress.id;
   add('wings', lk.wings); if (!mer) add('tail', lk.tail);
   if (lk.dress.id) add('dress', lk.dress, 'back');

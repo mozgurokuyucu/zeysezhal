@@ -1,7 +1,7 @@
 /* zeysezhal: the wardrobe drawer: tabs, tiles and colours */
 (() => {
 'use strict';
-const G = window.G, { esc, own, tx, clone, save, cropBox, LEG_CUT, tailSVG, nid, merTopSVG, fixLook, DEFAULTS, C, thumb, tintF, HAIR, headPic, scene, $, cur, TINTS, ART, skinOf, earLayer, fpLayers, layerHTML, FP, MAX_DOLLS, fx, EYE_COLS, LIP_TINTS, EXPR, Z, MER_COLORS, MERMAIDS, MER_PATTERNS, merPatSwatch, MER_TOPS, item } = G;
+const G = window.G, { esc, own, tx, clone, save, cropBox, LEG_CUT, tailSVG, nid, merTopSVG, fixLook, DEFAULTS, C, thumb, tintF, tintsOf, tintOn, tintFor, HAIR, headPic, scene, $, cur, ART, skinOf, earLayer, fpLayers, layerHTML, FP, MAX_DOLLS, fx, EYE_COLS, LIP_TINTS, EXPR, Z, MER_COLORS, MERMAIDS, MER_PATTERNS, merPatSwatch, MER_TOPS, item } = G;
 
 G.tab = 'dress';
 G.filter = {}; /* what a section shows: section -> 'fav' or a kind; nothing: everything */
@@ -17,7 +17,9 @@ const TABS = [
 const NONE_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="none" stroke="#e5307f" stroke-width="3"/><path d="M9.5 30.5l21-21" stroke="#e5307f" stroke-width="3"/></svg>';
 const sec = (title, body, o = {}) => `<div class="sec${o.sticky ? ' sticky' : ''}${o.tight ? ' tight' : ''}">${title ? `<h3>${esc(tx(title))}${o.small ? `<small>${esc(tx(o.small))}</small>` : ''}</h3>` : ''}${body}</div>`;
 const swatch = (act, k, list, value, o = {}) => `<div class="row${o.wrap ? ' wrap' : ''}" role="group" aria-label="${esc(tx(o.label || 'Colours'))}">${o.none ? `<button class="sw none" data-act="${act}" data-k="${k}" data-v="" aria-pressed="${!value}" aria-label="${esc(tx('None'))}"></button>` : ''}${list.map(([c, n]) => `<button class="sw" style="--c:${c}" data-act="${act}" data-k="${k}" data-v="${c}" aria-pressed="${(value || '').toLowerCase() === c}" aria-label="${esc(tx(n))}" title="${esc(tx(n))}"></button>`).join('')}</div>`;
-const tintRow = (key, list, current, avg) => `<div class="row" role="group" aria-label="${esc(tx('Colour'))}">${list.map(t => `<button class="tint" data-act="tint" data-k="${key}" data-v="${t.id}" aria-pressed="${(current || '') === t.id}" aria-label="${esc(tx(t.name))}" title="${esc(tx(t.name))}" style="background:${avg};${t.f ? `filter:${t.f}` : ''}"></button>`).join('')}</div>`;
+/* the colour sits inside the button, so the filter does not change the ring around the chosen one */
+const tints = (act, key, label, list, current, avg) => `<div class="row" role="group" aria-label="${esc(tx(label))}">${list.map(t => `<button class="tint" data-act="${act}" data-k="${key}" data-v="${t.id}" aria-pressed="${(current || '') === t.id}" aria-label="${esc(tx(t.name))}" title="${esc(tx(t.name))}"><i style="background:${avg};${t.f ? `filter:${t.f}` : ''}"></i></button>`).join('')}</div>`;
+const tintRow = (key, list, current, avg) => tints('tint', key, 'Colour', list, current, avg);
 const MER_CROP = [150, 560, 300, 340];
 const merThumb = (lk, id) => { const l2 = clone(lk); l2.mer.id = id; l2.mer.top = null; l2.dress.id = null; return cropBox(`<img class="g" src="assets/ghost.webp" alt="" style="clip-path:${LEG_CUT}">${tailSVG(l2.mer, nid('mt'))}`, MER_CROP); };
 const merTopThumb = (lk, id) => cropBox(`<img class="g" src="assets/ghost.webp" alt="">${merTopSVG(id, lk.mer.tc, nid('mp'))}`, [215, 245, 170, 150]);
@@ -58,8 +60,10 @@ const toggleFav = (cat, id) => { const f = favs(cat); G.state.favs[cat] = f.incl
 const grid = (cat, key, o = {}) => {
   const c = C[cat], lk = cur(), st = lk[key], hearts = o.filter, liked = favs(cat), only = hearts ? G.filter[cat] : '';
   const sel = id => o.multi ? (st.ids || []).includes(id) : st.id === id;
+  /* a tile shows the piece as she would wear it; what she has on is never changed by itself, so it is shown as it is */
+  const colour = it => o.hair ? tintF(HAIR, lk.hair.tint) : c.recolor === false ? '' : tintFor(it, it.id === st.id ? st.tint : tintOn(it, st.tint));
   const list = c.items.filter(it => !only || (only === 'fav' ? liked.includes(it.id) : it.kind === only));
-  const tiles = list.map(it => `<div class="cell" data-key="${it.id}"><button class="tile" data-act="${o.multi ? 'multi' : 'item'}" data-k="${key}" data-cat="${cat}" data-v="${it.id}" aria-pressed="${sel(it.id)}">${thumb(it.src, cropOf(c, it), o.multi ? '' : o.hair ? tintF(HAIR, lk.hair.tint) : tintF(TINTS, st.tint), true, it.back)}<span>${esc(tx(it.name))}</span></button>${hearts ? `<button class="fav" data-act="fav" data-k="${cat}" data-v="${it.id}" aria-pressed="${liked.includes(it.id)}" aria-label="${esc(fx('favourite', tx(it.name)))}">${HEART}</button>` : ''}</div>`).join('');
+  const tiles = list.map(it => `<div class="cell" data-key="${it.id}"><button class="tile" data-act="${o.multi ? 'multi' : 'item'}" data-k="${key}" data-cat="${cat}" data-v="${it.id}" aria-pressed="${sel(it.id)}">${thumb(it.src, cropOf(c, it), colour(it), true, it.back)}<span>${esc(tx(it.name))}</span></button>${hearts ? `<button class="fav" data-act="fav" data-k="${cat}" data-v="${it.id}" aria-pressed="${liked.includes(it.id)}" aria-label="${esc(fx('favourite', tx(it.name)))}">${HEART}</button>` : ''}</div>`).join('');
   if (only === 'fav' && !list.length) return `<p class="empty">${esc(tx('NO_FAVS'))}</p>`;
   const none = c.optional !== false ? `<button class="tile none" data-act="${o.multi ? 'clear' : 'item'}" data-k="${key}" data-cat="${cat}" data-v="" aria-pressed="${o.multi ? !(st.ids || []).length : !st.id}">${NONE_SVG}<span>${esc(tx('None'))}</span></button>` : '';
   return `<div class="grid">${none}${tiles}</div>`;
@@ -133,7 +137,7 @@ const drawPane = () => {
       h += sec('Lashes', fpGrid(lk, 'lash', { none: true }));
       h += sec('Eyebrows', fpGrid(lk, 'brow'));
       h += sec('Nose', fpGrid(lk, 'nose'));
-      h += sec('Lip colour', `<div class="row" role="group" aria-label="${esc(tx('Lip colour'))}">${LIP_TINTS.map(t2 => `<button class="tint" data-act="fplip" data-v="${t2.id}" aria-pressed="${(lk.fp.lip || '') === t2.id}" aria-label="${esc(tx(t2.name))}" title="${esc(tx(t2.name))}" style="background:#c8505e;${t2.f ? `filter:${t2.f}` : ''}"></button>`).join('')}</div>`);
+      h += sec('Lip colour', tints('fplip', 'lip', 'Lip colour', LIP_TINTS, lk.fp.lip, '#c8505e'));
       h += sec('Mouth', fpGrid(lk, 'mouth'));
       h += sec('Cheeks', fpGrid(lk, 'decor', { none: true }), { small: 'pick as many as you like' });
       h += sec('Ears', fpGrid(lk, 'ears', { none: true }));
@@ -157,9 +161,9 @@ const drawPane = () => {
   } else if (t.multi) {
     h += sec('', chips(t.cat), { sticky: true, tight: true }) + sec('', grid(t.cat, t.id, { multi: true, filter: true }));
   } else {
-    const st = lk[t.id], it = item(t.cat, st.id), tints = C[t.cat].recolor !== false, filter = filtered(t.cat);
-    if (tints || filter) h += sec(tints ? 'Colour' : '', `${tints ? tintRow(t.id, TINTS, st.tint, it ? it.avg : '#d9a0b8') : ''}${filter ? chips(t.cat) : ''}`, { sticky: true, tight: filter, small: it ? it.name : 'pick a style' });
-    h += sec(tints && !filter ? 'Styles' : '', grid(t.cat, t.id, { filter }));
+    const st = lk[t.id], it = item(t.cat, st.id), dyed = C[t.cat].recolor !== false, filter = filtered(t.cat);
+    if (dyed || filter) h += sec(dyed ? 'Colour' : '', `${dyed ? tintRow(t.id, tintsOf(it).map(x => ({ ...x, f: tintFor(it, x.id) })), it ? (tintsOf(it).some(x => x.id === st.tint) ? st.tint : '') : tintOn(it, st.tint), it ? it.avg : '#d9a0b8') : ''}${filter ? chips(t.cat) : ''}`, { sticky: true, tight: filter, small: it ? it.name : 'pick a style' });
+    h += sec(dyed && !filter ? 'Styles' : '', grid(t.cat, t.id, { filter }));
   }
   if (NOTES[t.id]) h += `<p class="note">${esc(tx(NOTES[t.id]))}</p>`;
   if (shown === t.id) update(p, h); else p.innerHTML = h;

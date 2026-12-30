@@ -2,9 +2,12 @@
 const { test, before, after } = require('node:test'), assert = require('node:assert/strict'), path = require('node:path');
 const { ROOT, start, stop, visitor, play } = require('./lib.js');
 before(start); after(stop);
-const LOOK = { name: 'Foto', skin: 'b', hair: { id: '8', tint: 'pink' }, bangs: { id: '5' }, dress: { id: 'c1', tint: 'rose' }, jacket: { id: 'c1', tint: 'violet' }, fp: { eye: 'violet', lip: 'berry' }, scene: 'garden' };
+const LOOKS = {
+  'colour shifts': { name: 'Foto', skin: 'b', hair: { id: '8', tint: 'pink' }, bangs: { id: '5' }, dress: { id: 'c1', tint: 'rose' }, jacket: { id: 'c1', tint: 'violet' }, fp: { eye: 'violet', lip: 'berry' }, scene: 'garden' },
+  'dyes and a deep skin': { name: 'Foto', skin: 'g', hair: { id: '7', tint: 'black' }, top: { id: 'h14', tint: 'n-sun' }, bottom: { id: 'h9', tint: 'n-sky' }, shoes: { id: 'f7', tint: 'n-mint' }, bag: { id: 'h9', tint: 'n-pastel' }, fp: { on: true, eyes: '2', ears: '6' }, scene: 'beach' }
+};
 
-test('colours are the same as on screen without canvas filters (Safari)', async t => {
+for (const [what, LOOK] of Object.entries(LOOKS)) test(`${what} are the same as on screen without canvas filters (Safari)`, async t => {
   const p = await play(t, { viewport: { width: 900, height: 900 }, init: s => { delete CanvasRenderingContext2D.prototype.filter; localStorage.setItem('zeysezhal.save', s); }, arg: JSON.stringify({ dolls: [LOOK], cur: 0 }) });
   await p.click('#photo'); await p.waitForSelector('.snap');
   const photo = await p.getAttribute('.snap', 'src');

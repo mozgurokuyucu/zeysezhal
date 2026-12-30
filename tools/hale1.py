@@ -234,7 +234,7 @@ def see_through(img, piece, places):
     grey = area(places) & (warm < .5)
     thin = np.where(grey, np.clip((lum - 40) / 190, 0, .84), thin)
     behind = np.where(grey[..., None], np.array([232., 232., 232.]), np.array([200., 163., 156.]))
-    lace = np.clip((p - thin[..., None] * behind) / (1 - thin[..., None]), 0, 60)
+    lace = np.clip((p - thin[..., None] * behind) / (1 - thin[..., None]), 24, 60)
     lining = (YY < 492) & piece.startswith('bottom/') & ~grey
     out = img.astype(np.float32)
     out[..., :3] = np.where((thin > .03)[..., None], np.where(lining[..., None], lace * (1 - thin[..., None]) + thin[..., None] * 66, lace), p)

@@ -3,7 +3,7 @@
 'use strict';
 const G = window.G, {
   Z, ART, C, MAX_DOLLS, $, esc, pick, clone, scene, tx, fx, LANG_KEY, HAIR, EYE_COLS, LIP_TINTS,
-  FP, LOOK, DEFAULTS, NEW_NAMES, SAVE_KEY, SAVE_VERSION, FILE_SAVED_KEY, fixLook, validSave, migrate, surpriseOutfit,
+  FP, LOOK, DEFAULTS, NEW_NAMES, SAVE_KEY, SAVE_VERSION, FILE_SAVED_KEY, fixLook, validSave, migrate, surpriseOutfit, tintOn, item,
   cur, hist, fut, snap, ls, saved, save, pull, loadSave, addBackup, readBackups, remember, keepMine, readCode, saveFile, copyText, backupCode, addDolls,
   layers, layerHTML, headPic, photo, TABS, drawTabs, drawPane, toggleFav,
   modal, closeModal, redrawModal, toast, drawLooks, saveLook, describeSave, ago, needsHome, openFile, drawPreview, drawSaveHub, drawHistory,
@@ -97,6 +97,7 @@ const act = (a, el) => {
   if (a === 'item') change(lk => {
     const st = lk[k];
     st.id = v ? (st.id === v && C[el.dataset.cat].optional !== false ? null : v) : null;
+    if (st.id && k !== 'hair' && 'tint' in st) st.tint = tintOn(item(el.dataset.cat, st.id), st.tint);
     if (st.id && k === 'dress') { lk.top.id = null; lk.bottom.id = null; lk.mer.id = null; lk.mer.top = null; }
     if (st.id && k === 'top') { lk.dress.id = null; lk.mer.top = null; }
     if (st.id && k === 'bottom') { lk.dress.id = null; lk.mer.id = null; }

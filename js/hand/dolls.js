@@ -1,7 +1,7 @@
 /* zeysezhal: what a doll is: the starting dolls, filling in and upgrading saved ones, surprise outfits */
 (() => {
 'use strict';
-const G = window.G, { Z, C, MAX_DOLLS, own, pick, clone, TINTS, MERMAIDS, MER_TOPS, MER_COLORS, MER_PATTERNS, HAIR } = G;
+const G = window.G, { Z, C, MAX_DOLLS, own, pick, clone, TINTS, tintOn, MERMAIDS, MER_TOPS, MER_COLORS, MER_PATTERNS, HAIR } = G;
 
 const FP = window.FACE;
 const FP_DEFAULT = { on: true, eyes: '1', pupil: '3', eye: 'blue', lash: '2', brow: '2', nose: '1', mouth: '2', lip: '', decor: ['1'], ears: '1' };
@@ -92,14 +92,16 @@ const migrate = raw => {
 };
 const EXPR = [['smile', 'Smile'], ['grin', 'Big smile'], ['happy', 'Giggle'], ['wink', 'Wink'], ['pout', 'Pout'], ['wow', 'Wow'], ['calm', 'Calm']];
 const surpriseOutfit = lk => {
-  const r = cat => pick(C[cat].items).id, tint = () => Math.random() < 0.5 ? '' : pick(TINTS).id;
+  const r = cat => pick(C[cat].items).id;
+  /* a piece in some colour; black, white and grey go with everything, so they are left as they are more often */
+  const wear = cat => { const it = pick(C[cat].items); return { id: it.id, tint: Math.random() < (it.grey ? 0.25 : 0.5) ? tintOn(it, pick(TINTS).id) : '' }; };
   const roll = Math.random();
   lk.mer = Object.assign(lk.mer, { id: null, top: null });
   if (roll < 0.1) { lk.dress = blank(); lk.top = blank(); lk.bottom = blank(); lk.mer.id = pick(MERMAIDS).id; lk.mer.top = pick(MER_TOPS).id; lk.mer.c = Math.random() < 0.6 ? '#0f9d6e' : pick(MER_COLORS)[0]; lk.mer.p = Math.random() < 0.5 ? 'scales' : pick(MER_PATTERNS).id; }
-  else if (roll < 0.5) { lk.dress = { id: r('dress'), tint: tint() }; lk.top = blank(); lk.bottom = blank(); }
-  else { lk.dress = blank(); lk.top = { id: r('top'), tint: tint() }; lk.bottom = { id: r('bottom'), tint: tint() }; }
-  lk.shoes = { id: r('shoes'), tint: tint() };
-  lk.jacket = Math.random() < 0.28 ? { id: r('jacket'), tint: tint() } : blank();
+  else if (roll < 0.5) { lk.dress = wear('dress'); lk.top = blank(); lk.bottom = blank(); }
+  else { lk.dress = blank(); lk.top = wear('top'); lk.bottom = wear('bottom'); }
+  lk.shoes = wear('shoes');
+  lk.jacket = Math.random() < 0.28 ? wear('jacket') : blank();
   lk.socks = Math.random() < 0.28 ? { id: r('socks'), tint: '' } : blank();
   if (Math.random() < 0.5) lk.hair = { id: r('hair'), tint: pick(HAIR).id };
   lk.bangs = { id: Math.random() < 0.35 ? r('bangs') : null };

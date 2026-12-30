@@ -4,6 +4,7 @@
 const G = window.G;
 
 /* colour shifts: the free packs come in one colour, so clothes are tinted with CSS filters */
+const tintF = (list, id) => (list.find(t => t.id === id) || list[0]).f;
 const TINTS = [
   { id: '', name: 'Original', f: '' },
   { id: 'rose', name: 'Rose', f: 'hue-rotate(320deg) saturate(1.3)' },
@@ -14,6 +15,27 @@ const TINTS = [
   { id: 'dark', name: 'Dark', f: 'brightness(.55) saturate(1.1)' },
   { id: 'pastel', name: 'Pastel', f: 'brightness(1.3) saturate(.6)' }
 ];
+/* Black, white and grey pieces have no colour that a shift could turn. They are dyed instead: made as light as the dye
+   asks for, browned all over, and turned from brown to the colour. The catalogue marks these pieces "grey".
+   "n-" keeps the two apart, so a doll saved with a plain shift on a black skirt still wears it in black. */
+const DYES = [
+  { id: 'n-rose', name: 'Rose', light: 110, f: 'sepia(1) saturate(2.81) hue-rotate(-74deg)' },
+  { id: 'n-sun', name: 'Sunshine', light: 158, f: 'sepia(1) saturate(2.42) hue-rotate(2deg)' },
+  { id: 'n-mint', name: 'Mint', light: 138, f: 'sepia(1) saturate(1.66) hue-rotate(105deg)' },
+  { id: 'n-sky', name: 'Sky', light: 125, f: 'sepia(1) saturate(2.41) hue-rotate(172deg)' },
+  { id: 'n-violet', name: 'Violet', light: 113, f: 'sepia(1) saturate(2.45) hue-rotate(-138deg)' },
+  { id: 'n-pastel', name: 'Pastel', light: 185, f: '' }
+];
+const lumOf = hex => [.2126, .7152, .0722].reduce((s, w, i) => s + w * parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16), 0);
+/* from one average lightness to another; very dark pieces are also lifted as a whole, or their shading would turn to blotches */
+const lighten = (from, to) => { const a = Math.min(to / Math.max(from, 1), 3), b = a + (to - a * from) / 127.5; return `${b - a > .01 ? `contrast(${(a / b).toFixed(3)}) ` : ''}brightness(${b.toFixed(3)})`; };
+const dye = (d, avg) => `${lighten(lumOf(avg), d.light)} ${d.f}`.trim();
+/* the colours a piece comes in: the five dyes, and a light or a dark version, whichever it is not already */
+const tintsOf = it => it && it.grey ? [TINTS[0], ...DYES.slice(0, 5), lumOf(it.avg) > 100 ? TINTS.find(t => t.id === 'dark') : DYES[5]] : TINTS;
+/* what a chosen colour becomes on another piece: rose stays rose, as a shift or as a dye */
+const tintOn = (it, id) => [id, `n-${id}`, String(id).replace(/^n-/, '')].find(x => tintsOf(it).some(t => t.id === x)) || '';
+/* the CSS filter that gives a piece its colour */
+const tintFor = (it, id) => { const d = it && it.grey && DYES.find(x => x.id === id); return d ? dye(d, it.avg) : tintF(TINTS, id); };
 const HAIR = [
   { id: '', name: 'Brown', f: '', brow: '#5a3b26' },
   { id: 'dark', name: 'Dark brown', f: 'brightness(.62) saturate(1.1)', brow: '#3d2418' },
@@ -26,7 +48,6 @@ const HAIR = [
   { id: 'lavender', name: 'Lavender', f: 'hue-rotate(225deg) saturate(1.4) brightness(1.55)', brow: '#7d68b0' },
   { id: 'blue', name: 'Blue', f: 'hue-rotate(175deg) saturate(1.8) brightness(1.2)', brow: '#3b5f9a' }
 ];
-const tintF = (list, id) => (list.find(t => t.id === id) || list[0]).f;
 const EYE_COLS = [
   { id: 'blue', name: 'Blue', v: 'b', f: '', hex: '#3f86d8' }, { id: 'green', name: 'Green', v: 'a', f: '', hex: '#3f9b5a' },
   { id: 'amber', name: 'Amber', v: 'c', f: '', hex: '#e08a2b' }, { id: 'brown', name: 'Brown', v: 'c', f: 'brightness(.5) saturate(1.2)', hex: '#6b3e26' },
@@ -74,5 +95,5 @@ const shiftPixels = (p, f) => {
   return p;
 };
 
-Object.assign(G, { TINTS, HAIR, EYE_COLS, LIP_TINTS, BROW_F, MER_COLORS, tintF, shiftPixels });
+Object.assign(G, { TINTS, tintsOf, tintOn, tintFor, HAIR, EYE_COLS, LIP_TINTS, BROW_F, MER_COLORS, tintF, shiftPixels });
 })();

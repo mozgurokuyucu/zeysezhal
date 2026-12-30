@@ -11,7 +11,9 @@
 .tab .th { width: 38px; height: 38px; border-radius: 8px; }
 .av .th { width: 100%; height: 100%; border-radius: 50%; }
 .dc .th { width: 64px; height: 64px; border-radius: 50%; background: var(--blush); }
-.tint { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #3a143026; padding: 0; }
+.tint { flex: none; position: relative; width: 40px; height: 40px; border-radius: 50%; border: 0; padding: 0; background: none; }
+.tint i { position: absolute; inset: 0; border-radius: 50%; }
+.tint::after { content: ""; position: absolute; inset: 0; border: 2px solid #3a143026; border-radius: 50%; }
 .tint[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--panel), 0 0 0 6px var(--rasp); }
 .look .lookpic { position: relative; aspect-ratio: 5 / 6; overflow: hidden; }
 .look .lookpic > svg.bg { position: absolute; inset: 0; width: 100%; height: 100%; }
