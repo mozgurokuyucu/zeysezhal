@@ -11,7 +11,7 @@ const pageKey = url => { const u = new URL(url); u.search = u.hash = ''; return 
 /* the scripts, styles and icons a page asks for */
 const partsOf = html => [...html.matchAll(/(?:src|href)="([^":#]+\.(?:js|css|svg|png|webmanifest)(?:\?[^"]*)?)"/g)].map(m => at(m[1]));
 /* a page is only put away once everything it asks for is there, so the copy always fits together */
-const keepPage = async (key, res) => {
+const putAway = async (key, res) => {
   const c = await caches.open(CACHE), html = await res.clone().text();
   await Promise.all(partsOf(html).map(async u => { if (await c.match(u)) return; const r = await fetch(u); if (!r.ok) throw new Error(u); await c.put(u, r); }));
   await c.put(key, res);
@@ -20,6 +20,9 @@ const keepPage = async (key, res) => {
   for (const p of PAGES) { const r = await c.match(at(p)); if (r) partsOf(await r.text()).forEach(u => used.add(u)); }
   for (const q of await c.keys()) if (/\.(js|css)(\?|$)/.test(q.url) && !used.has(q.url)) await c.delete(q);
 };
+/* one page after the other: clearing up after one must not take away what the next one has just fetched */
+let line = Promise.resolve();
+const keepPage = (key, res) => { const job = line.then(() => putAway(key, res)); line = job.catch(() => {}); return job; };
 const keepFile = async (key, res) => (await caches.open(CACHE)).put(key, res);
 
 /* when a page had to come from the copy, its scripts and styles do too for a moment: no second wait, and never an old page with new scripts */

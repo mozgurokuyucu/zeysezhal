@@ -20,6 +20,14 @@ test('after a single visit the game opens without a connection, with the same do
   await p.reload(); await p.waitForSelector('#doll img'); await p.waitForTimeout(300);
   assert.deepEqual(await namesOf(p), names); assert.ok(await allDrawn(p)); assert.deepEqual(c.errors, []);
 });
+test('the copy is complete, whichever of the two pages is put away first', async t => {
+  for (const last of ['js/hand/lang.js', 'js/clothes.js']) {
+    net.change[last] = { wait: 900 };
+    const c = await guest(t), p = await c.play(url(HERE)); await copied(p);
+    const gone = await p.evaluate(async n => { const k = await caches.open(n), out = []; for (const page of ['index.html', 'classic.html']) { const html = await (await k.match(new URL(page, document.baseURI).href)).text(); for (const [, f] of html.matchAll(/(?:src|href)="([^":#]+\.(?:js|css)\?[^"]*)"/g)) if (!await k.match(new URL(f, document.baseURI).href)) out.push(`${page}: ${f}`); } return out; }, CACHE);
+    assert.deepEqual(gone, []); calm();
+  }
+});
 test('whoever comes back can use the whole wardrobe without a connection', async t => {
   const c = await guest(t), first = await c.play(url(HERE)); await copied(first); await first.close();
   const p = await c.play(url(HERE)); await copied(p, true); net.down = true;

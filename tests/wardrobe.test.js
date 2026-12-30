@@ -5,6 +5,8 @@ before(start); after(stop);
 const C = JSON.parse(JSON.stringify(engine().ART.cats));
 const open = (p, tab) => p.evaluate(id => document.getElementById('tab-' + id).click(), tab);
 const shown = p => p.locator('#pane .tile:not(.none)').evaluateAll(a => a.map(t => t.dataset.v));
+/* the drawer has stopped moving */
+const still = p => p.evaluate(async () => { await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))); await Promise.all(document.getElementById('app').getAnimations().map(a => a.finished.catch(() => {}))); });
 const only = (p, v) => p.click(`[data-act="filter"][data-v="${v}"]`);
 
 test('each kind shows its own pieces, and all of them together make up the section', async t => {
@@ -39,14 +41,14 @@ test('a small phone shows whole pieces under the filters, and more with the draw
   const whole = () => p.evaluate(() => { const b = document.getElementById('pane').getBoundingClientRect(); return [...document.querySelectorAll('#pane .tile')].filter(x => { const r = x.getBoundingClientRect(); return r.top >= b.top && r.bottom <= b.bottom; }).length; });
   const free = () => p.evaluate(() => { const top = document.querySelector('.closet').getBoundingClientRect().top; return [...document.querySelectorAll('.tool')].every(x => x.getBoundingClientRect().bottom <= top); });
   assert.ok(await whole() >= 4); assert.ok(await free());
-  await p.click('#grab'); await p.waitForTimeout(400);
+  await p.click('#grab'); await still(p);
   assert.ok(await whole() >= 8); assert.ok(await free()); assert.equal(await p.getAttribute('#grab', 'aria-label'), 'Gardırobu küçült');
 });
 test('the drawer follows a drag and springs back after a short one', async t => {
   const p = await play(t), box = await p.locator('#grab').boundingBox(), x = box.x + box.width / 2, y = box.y + 8;
   const height = () => p.evaluate(() => document.querySelector('.closet').offsetHeight), low = await height();
-  const drag = async (from, by, up = true) => { await p.mouse.move(x, from); await p.mouse.down(); await p.mouse.move(x, from + by / 2); await p.mouse.move(x, from + by); if (up) { await p.mouse.up(); await p.waitForTimeout(400); } };
-  await drag(y, -60, false); assert.ok(Math.abs(await height() - low - 60) <= 2); await p.mouse.move(x, y - 20); await p.mouse.up(); await p.waitForTimeout(400);
+  const drag = async (from, by, up = true) => { await p.mouse.move(x, from); await p.mouse.down(); await p.mouse.move(x, from + by / 2); await p.mouse.move(x, from + by); if (up) { await p.mouse.up(); await still(p); } };
+  await drag(y, -60, false); assert.ok(Math.abs(await height() - low - 60) <= 2); await p.mouse.move(x, y - 20); await p.mouse.up(); await still(p);
   assert.equal(await height(), low);
   await drag(y, -90); const tall = await height(); assert.ok(tall > low + 60);
   const b2 = await p.locator('#grab').boundingBox(); await drag(b2.y + 8, 90); assert.equal(await height(), low);

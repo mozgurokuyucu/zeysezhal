@@ -6,7 +6,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const KEY = 'zeysezhal.save';
 
 let server, browser;
-/* net.down: no answer at all; net.slow: milliseconds before each answer; net.change[file]: { body(old), headers } instead of the file */
+/* net.down: no answer at all; net.slow: milliseconds before each answer; net.change[file]: { body(old), headers, wait } for one file */
 const net = { down: false, slow: 0, change: {} };
 const start = async () => {
   server = http.createServer((q, r) => {
@@ -15,7 +15,7 @@ const start = async () => {
     fs.readFile(f, (e, d) => setTimeout(() => {
       if (e || !f.startsWith(ROOT)) { r.writeHead(404); r.end(); return; }
       r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'text/html', ...other.headers }); r.end(other.body ? other.body(d) : d);
-    }, net.slow).unref());
+    }, other.wait || net.slow).unref());
   });
   await new Promise(ok => server.listen(0, '127.0.0.1', ok));
   browser = await chromium.launch();
@@ -29,7 +29,7 @@ const visitor = async (t, { init, arg, ...o } = {}) => {
   const c = await browser.newContext({ ...PHONE, ...o }); t.after(() => c.close()); c.setDefaultTimeout(6000);
   if (init) await c.addInitScript(init, arg);
   c.errors = []; c.on('weberror', e => c.errors.push(String(e.error())));
-  c.play = async (at = url()) => { const p = await c.newPage(); await p.goto(at); await p.waitForSelector('#doll img'); return p; };
+  c.play = async (at = url()) => { const p = await c.newPage(); await p.goto(at); await p.waitForSelector('#doll img'); await p.evaluate(() => document.fonts.ready.then(() => {})); return p; };
   return c;
 };
 const play = async (t, o) => (await visitor(t, o)).play();
