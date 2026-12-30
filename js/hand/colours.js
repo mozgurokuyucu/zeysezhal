@@ -1,0 +1,46 @@
+/* zeysezhal: the colours: shifts for clothes and hair, eyes, lips and mermaid tails */
+(() => {
+'use strict';
+const G = window.G;
+
+/* colour shifts: the free packs come in one colour, so clothes are tinted with CSS filters */
+const TINTS = [
+  { id: '', name: 'Original', f: '' },
+  { id: 'rose', name: 'Rose', f: 'hue-rotate(320deg) saturate(1.3)' },
+  { id: 'sun', name: 'Sunshine', f: 'hue-rotate(40deg) saturate(1.6) brightness(1.1)' },
+  { id: 'mint', name: 'Mint', f: 'hue-rotate(110deg) saturate(1.2) brightness(1.1)' },
+  { id: 'sky', name: 'Sky', f: 'hue-rotate(180deg) saturate(1.3) brightness(1.1)' },
+  { id: 'violet', name: 'Violet', f: 'hue-rotate(250deg) saturate(1.4)' },
+  { id: 'dark', name: 'Dark', f: 'brightness(.55) saturate(1.1)' },
+  { id: 'pastel', name: 'Pastel', f: 'brightness(1.3) saturate(.6)' }
+];
+const HAIR = [
+  { id: '', name: 'Brown', f: '', brow: '#5a3b26' },
+  { id: 'dark', name: 'Dark brown', f: 'brightness(.62) saturate(1.1)', brow: '#3d2418' },
+  { id: 'black', name: 'Black', f: 'brightness(.32) saturate(.5)', brow: '#1f1a1c' },
+  { id: 'blonde', name: 'Blonde', f: 'sepia(.3) saturate(1.15) hue-rotate(8deg) brightness(1.8)', brow: '#a8803f' },
+  { id: 'platinum', name: 'Platinum', f: 'saturate(.3) brightness(1.9)', brow: '#b9a98a' },
+  { id: 'auburn', name: 'Auburn', f: 'sepia(.4) saturate(2.6) hue-rotate(-18deg)', brow: '#7a2e18' },
+  { id: 'copper', name: 'Copper', f: 'saturate(2.2) hue-rotate(-8deg) brightness(1.25)', brow: '#9a4a24' },
+  { id: 'pink', name: 'Pink', f: 'hue-rotate(300deg) saturate(1.8) brightness(1.5)', brow: '#b0577e' },
+  { id: 'lavender', name: 'Lavender', f: 'hue-rotate(225deg) saturate(1.4) brightness(1.55)', brow: '#7d68b0' },
+  { id: 'blue', name: 'Blue', f: 'hue-rotate(175deg) saturate(1.8) brightness(1.2)', brow: '#3b5f9a' }
+];
+const tintF = (list, id) => (list.find(t => t.id === id) || list[0]).f;
+const EYE_COLS = [
+  { id: 'blue', name: 'Blue', v: 'b', f: '', hex: '#3f86d8' }, { id: 'green', name: 'Green', v: 'a', f: '', hex: '#3f9b5a' },
+  { id: 'amber', name: 'Amber', v: 'c', f: '', hex: '#e08a2b' }, { id: 'brown', name: 'Brown', v: 'c', f: 'brightness(.5) saturate(1.2)', hex: '#6b3e26' },
+  { id: 'hazel', name: 'Hazel', v: 'a', f: 'hue-rotate(-50deg) brightness(.8)', hex: '#8d7a3b' }, { id: 'violet', name: 'Violet', v: 'b', f: 'hue-rotate(55deg)', hex: '#8a5ad8' },
+  { id: 'pink', name: 'Pink', v: 'b', f: 'hue-rotate(110deg) saturate(1.3)', hex: '#e2459b' }, { id: 'grey', name: 'Grey', v: 'b', f: 'saturate(.15) brightness(1.1)', hex: '#7d8ca3' }
+];
+const LIP_TINTS = [
+  { id: '', name: 'Natural', f: '' }, { id: 'pink', name: 'Pink', f: 'hue-rotate(-18deg) saturate(1.3) brightness(1.15)' },
+  { id: 'coral', name: 'Coral', f: 'hue-rotate(18deg) saturate(1.4) brightness(1.1)' }, { id: 'berry', name: 'Berry', f: 'hue-rotate(-38deg) brightness(.82) saturate(1.2)' },
+  { id: 'plum', name: 'Plum', f: 'hue-rotate(-70deg) brightness(.7)' }, { id: 'nude', name: 'Nude', f: 'saturate(.45) brightness(1.18)' }
+];
+/* eyebrows are drawn black; tint them towards the hair colour */
+const BROW_F = { '': 'invert(.3) sepia(1) saturate(1.4) brightness(.8)', dark: 'invert(.12) sepia(1) saturate(1.2) brightness(.7)', black: '', blonde: 'invert(.55) sepia(1) saturate(1.3)', platinum: 'invert(.65) sepia(.6) saturate(.8)', auburn: 'invert(.42) sepia(1) saturate(2.6) hue-rotate(-22deg)', copper: 'invert(.48) sepia(1) saturate(2.4) hue-rotate(-12deg)', pink: 'invert(.6) sepia(1) saturate(3) hue-rotate(285deg)', lavender: 'invert(.6) sepia(1) saturate(2) hue-rotate(215deg)', blue: 'invert(.5) sepia(1) saturate(3) hue-rotate(170deg)' };
+const MER_COLORS = [['#0f9d6e', 'Emerald'], ['#0b6e4f', 'Deep emerald'], ['#13a8a8', 'Teal'], ['#2f6fe0', 'Blue'], ['#8a4fff', 'Violet'], ['#ff3d9a', 'Hot pink'], ['#ff8cc6', 'Pink'], ['#e0b84f', 'Gold'], ['#ff6f61', 'Coral'], ['#c9b3ff', 'Lavender'], ['#22202a', 'Midnight'], ['#c7cbd6', 'Pearl']];
+
+Object.assign(G, { TINTS, MER_COLORS, HAIR, EYE_COLS, BROW_F, tintF, LIP_TINTS });
+})();
