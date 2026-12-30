@@ -34,7 +34,8 @@ const NEW_NAMES = ['Lina', 'Mira', 'Ada', 'Nova', 'Ela', 'Defne', 'Ruby', 'Iris'
    4. The save is written twice (localStorage and IndexedDB); the newer copy wins when loading.
    5. Rolling automatic backups, plus one before every update, restore or removal.
    6. Backup codes and files move dolls to another phone, browser or link.
-   7. Open in two tabs, each takes over what the other one saved (pull in save.js). */
+   7. Open in two tabs, each takes over what the other one saved (pull in save.js).
+   8. A tab still running the game from before an update cannot put its older dolls back (bringAlong in save.js). */
 const SAVE_KEY = 'zeysezhal.save', BACKUP_KEY = 'zeysezhal.backups', CLASSIC_KEY = 'zeysezhal.v1';
 const OLD_KEYS = ['zeysezhal.pack.v1'];
 const SAVE_VERSION = 3, MAX_BACKUPS = 15, BACKUP_EVERY = 5 * 60 * 1000, MAX_LOOKS = 100;
