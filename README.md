@@ -65,7 +65,7 @@ Plain HTML, CSS and JavaScript with no build step. The main game stacks pictures
 
 **After a change** to a script or a style, raise the number behind it (`?v=10`) in `index.html` and `classic.html`, so that every phone loads the new one. Pictures need no number.
 
-**A new piece** needs a picture of 600 × 900 that fits the doll, a line in `assets/manifest.js` with a new id, and a Turkish name in `js/i18n.js`. The tests notice when one of them is missing.
+**A new piece** needs a picture of 600 × 900 that fits the doll, a line in `assets/manifest.js` with a new id, and a Turkish name in `js/i18n.js`. The tests notice a missing picture or name.
 
 **Tests** need [Node.js](https://nodejs.org) 22. Once: `npm install` and `npx playwright install chromium`. Then:
 
@@ -79,8 +79,12 @@ GitHub also runs them after every push. On `localhost` the game keeps no copy of
 
 | What | Where it comes from |
 | --- | --- |
-| The doll, her face, hair and most of the clothes | the DOLL packs by **Maelle Marylloup** ([maellemarylloup.itch.io](https://maellemarylloup.itch.io/)): the base doll, the feminine casual outfits, the fantasy outfits and the face elements |
+| The doll, her face, hair and most of the clothes | the DOLL packs by **Maelle Marylloup** ([maellemarylloup.itch.io](https://maellemarylloup.itch.io/)): the [base doll](https://maellemarylloup.itch.io/doll-dressup-assets), the feminine casual outfits, the [fantasy outfits](https://maellemarylloup.itch.io/outfits-fantasy-250-items) and the [face elements](https://maellemarylloup.itch.io/face-elements-doll-assets) |
 | Bottoms `h1`–`h80`, tops `h1`–`h47` and all bags | the *hale1* picture sheets, cut out and fitted to the doll. **Not written down yet:** who drew them, where they were published and what may be done with them |
 | The skin tones Wheat, Bronze, Deep brown and Ebony | made from the base doll by `tools/skins.py` |
 | Mermaid tails and tops, backdrops, the "game face", the classic game, the icon | drawn by this project |
 | Nunito and Shrikhand | the [SIL Open Font License](https://openfontlicense.org); the licence texts are in `fonts/` |
+
+According to search results (December 2026), the pages of the base doll, the fantasy outfits and the face elements allow personal and commercial use, but not selling the drawings on their own. Still to be checked on the pages themselves, and for the casual outfits, whose terms did not turn up.
+
+There is no licence for the code yet.
