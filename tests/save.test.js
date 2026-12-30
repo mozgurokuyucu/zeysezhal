@@ -1,6 +1,6 @@
 /* dolls must never get lost, and the game must not say "saved" when it is not */
 const { test, before, after } = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs');
-const { KEY, devices, start, stop, visitor, play, saveOf, namesOf, paste, engine } = require('./lib.js');
+const { KEY, devices, start, stop, url, visitor, play, saveOf, namesOf, paste, engine } = require('./lib.js');
 before(start); after(stop);
 const NO_LS = () => Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } });
 
@@ -81,6 +81,62 @@ test('a save from before this version opens unchanged, and an untouched copy is 
   assert.equal(s.looks[0].look.mer.top, 'shells'); assert.equal(s.looks[0].t, 3);
   const b = await p.evaluate(() => JSON.parse(localStorage.getItem('zeysezhal.backups')));
   assert.deepEqual(b.find(x => x.reason === 'Before the update').data, old);
+});
+/* Someone had the game open before the update, in a tab that is still there. That tab writes what it has whenever something
+   changes and when it is closed, to both places, and never looks at what is there. */
+const OLD = () => ({ format: 'zeysezhal-save', version: 2, savedAt: 5, cur: 0, looks: [], dolls: [{ name: 'Bir', top: { id: 'c8', tint: 'rose' } }, { name: 'İki', dress: { id: 'c5', tint: '' } }, { name: 'Üç' }] });
+const updated = async t => {
+  const c = await visitor(t, { init: s => { try { if (!localStorage.getItem('zeysezhal.save')) localStorage.setItem('zeysezhal.save', s); } catch (e) { /* an empty page */ } }, arg: JSON.stringify(OLD()) }), p = await c.play(), old = await c.newPage(); await old.goto(url('icon.svg'));
+  const write = s => old.evaluate(([k, s]) => new Promise(ok => {
+    localStorage.setItem(k, JSON.stringify(s)); const r = indexedDB.open('zeysezhal', 1);
+    r.onsuccess = () => { const w = r.result.transaction('kv', 'readwrite'); w.objectStore('kv').put(s, 'save'); w.oncomplete = () => { r.result.close(); ok(); }; };
+  }), [KEY, { ...s, version: 2, savedAt: Date.now() }]);
+  return { c, p, write };
+};
+const backInPlace = p => p.waitForFunction(k => JSON.parse(localStorage.getItem(k)).version === 3, KEY);
+test('a tab from before an update cannot take away the dolls made since', async t => {
+  const { c, p, write } = await updated(t);
+  await p.click('#adddoll'); await p.click('#looks'); await p.click('[data-act="savelook"]'); await p.click('#mclose'); await p.click('#tab-top'); await p.click('.tile [data-act="fav"], [data-act="fav"]');
+  const had = await saveOf(p); assert.equal(had.dolls.length, 4); assert.ok(Object.keys(had.favs).length);
+  const all = s => [s.dolls, s.looks, s.favs];
+  await write(OLD()); await backInPlace(p); assert.deepEqual(all(await saveOf(p)), all(had)); assert.ok(await p.isEnabled('#undo'));
+  /* and with the game closed */
+  await p.close(); await write(OLD()); const q = await c.play(); assert.deepEqual(all(await saveOf(q)), all(had)); assert.deepEqual(c.errors, []);
+});
+test('what was changed in a tab from before an update comes along', async t => {
+  const { c, p, write } = await updated(t), s = OLD(), too = await c.play(); await p.click('#adddoll'); const mine = (await namesOf(p))[3];
+  for (const x of [p, too]) await x.evaluate(() => { window.wrote = []; const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { window.wrote.push(k); set.call(this, k, v); }; });
+  for (const id of ['c1', 'c2', 'c3']) { s.dolls[1].dress.id = id; await write(s); await backInPlace(p); }
+  s.dolls.push({ name: 'Dört' }); s.looks.push({ look: { name: 'Kombin' }, t: 9 }); await write(s); await backInPlace(p);
+  const now = await saveOf(p); assert.deepEqual(now.dolls.map(d => d.name), ['Bir', 'İki', 'Üç', mine, 'Dört']); assert.equal(now.dolls[1].dress.id, 'c3'); assert.equal(now.looks.length, 1);
+  for (const x of [p, too]) {
+    await x.waitForFunction(() => document.querySelectorAll('#dolls [data-doll]').length === 5);
+    /* what the older tab wrote is noted after the save: a second tab that saw the note first would think it had nothing to add */
+    const wrote = await x.evaluate(() => window.wrote.filter(k => /save$|older$/.test(k))); wrote.forEach((k, i) => { if (/older$/.test(k)) assert.match(wrote[i - 1] || '', /save$/); });
+  }
+  /* the same doll changed in both: both stay */
+  await p.click('#dolls [data-doll="0"]'); await p.click('#shuffle'); const here = (await saveOf(p)).dolls[0];
+  await p.close(); s.dolls[0].top.id = 'c9'; await write(s); const q = await c.play(), end = await saveOf(q);
+  assert.deepEqual(end.dolls.map(d => d.name), ['Bir', 'İki', 'Üç', mine, 'Dört', 'Bir']); assert.deepEqual(end.dolls[0], here); assert.equal(end.dolls[5].top.id, 'c9'); assert.deepEqual(c.errors, []);
+});
+test('an older page opened later starts with the dolls from here, and no doll ends up twice', async t => {
+  const { c, p, write } = await updated(t); await p.click('#shuffle'); await p.click('#adddoll'); const s = await saveOf(p); await p.close();
+  delete s.favs; s.dolls[0].dress = { id: 'c3', tint: '' }; s.dolls[0].top = { id: null, tint: '' }; await write(s);
+  const end = await saveOf(await c.play()); assert.equal(end.dolls.length, 4); assert.equal(end.dolls[0].dress.id, 'c3');
+});
+test('opening the game again changes nothing about a doll, whatever was tapped', async t => {
+  const p = await play(t); await p.click('#adddoll');
+  const odd = await p.evaluate(() => {
+    const { G } = window, out = [], check = what => { const m = G.migrate(G.state); if (JSON.stringify([m.dolls, m.looks]) !== JSON.stringify([G.state.dolls, G.state.looks])) out.push(what); };
+    const el = id => document.getElementById(id); check('a new doll'); el('looks').click(); document.querySelector('[data-act="savelook"]').click(); el('mclose').click(); check('a saved look');
+    for (const tab of [...document.querySelectorAll('#tabs .tab')].map(x => x.id)) {
+      el(tab).click(); const kinds = [...new Set([...document.querySelectorAll('#pane [data-act]')].map(b => b.dataset.act))];
+      for (const act of kinds) for (const i of [0, 2, 5]) { const b = document.querySelectorAll(`#pane [data-act="${act}"]`)[i]; if (b) { b.click(); check(`${tab} ${act} ${i}`); } }
+    }
+    for (let i = 0; i < 25; i++) { el('shuffle').click(); check('surprise'); }
+    return [...new Set(out)];
+  });
+  assert.deepEqual(odd, []);
 });
 test('a deleted look comes back, from the window and with the main Undo', async t => {
   const p = await play(t), count = async () => (await saveOf(p)).looks.length;

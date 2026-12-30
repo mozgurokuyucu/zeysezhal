@@ -143,7 +143,7 @@ const addDoll = () => {
   const lk = LOOK({ name: newName(), skin: pick(ART.skins).id, hair: { id: pick(C.hair.items).id, tint: pick(HAIR).id }, face: { expr: 'smile', eyes: pick(Z.EYES)[0], lip: pick(Z.LIPS)[0], shadow: null, blush: '#ff7aa8' },
     fp: { on: true, eyes: '1', pupil: String(1 + Math.floor(Math.random() * 5)), eye: pick(EYE_COLS).id, lash: pick(FP.lashes).id, brow: pick(FP.brows).id, nose: pick(FP.nose).id, mouth: pick(FP.mouth.slice(0, 6)).id, lip: pick(LIP_TINTS).id, decor: [pick(['1', '2', '3'])], ears: '1' } });
   surpriseOutfit(lk);
-  G.state.dolls.push(lk); G.state.cur = G.state.dolls.length - 1;
+  G.state.dolls.push(fixLook(lk)); G.state.cur = G.state.dolls.length - 1;
   save(); drawAll(); sparkle(); showCurrentAvatar();
 };
 /* a name no other doll has: the list first, then "Doll 2", "Doll 3" ... */

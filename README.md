@@ -36,7 +36,7 @@ Dolls and looks save themselves in the browser after every change. The **Save** 
 - **Use a code instead:** the same as a file, as text to send in a message.
 - **Classic dolls:** dolls from the classic version are offered once on first opening, and can be brought back any time from *Save & load*.
 - **Two copies:** the save is written to localStorage and IndexedDB; the newer copy is used when the game opens.
-- **Two tabs:** a tab takes over what another one has saved before it changes anything itself.
+- **Two tabs:** a tab takes over what another one has saved before it changes anything itself. A tab that still runs the game from before an update cannot put its older dolls back; whatever was changed there is added.
 
 Rules for future changes (in `js/hand/dolls.js`):
 
