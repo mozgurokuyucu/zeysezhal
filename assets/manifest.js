@@ -1,8 +1,10 @@
 /* zeysezhal: the catalogue: every picture the wardrobe and the doll are made of.
    One line per piece. "id" is permanent (it is what a saved doll remembers), "name" is English and is translated in
-   js/i18n.js, "avg" is its main colour, "kind" puts it under a button that narrows the wardrobe down, "arms": the piece
-   reaches past the hands, so they are drawn again on top. For a skin, "f" turns the ears and closed eyes, which exist
-   only for the skin "Fair", into that skin (worked out by tools/skins.py). */
+   js/i18n.js, "back" is the part behind the doll, "avg" is its main colour, "grey" marks black, white and grey pieces,
+   which are dyed instead of shifted to another colour (js/hand/colours.js), "kind" puts it under a button that narrows
+   the wardrobe down, "crop" is the part its tile shows (x, y, width, height; otherwise the one of its kind or section),
+   "arms": the piece reaches past the hands, so they are drawn again on top. For a skin, "f" turns the ears and closed
+   eyes, which exist only for the skin "Fair", into that skin (worked out by tools/skins.py). */
 window.ART = {
   "w": 600, "h": 900,
   "cats": {

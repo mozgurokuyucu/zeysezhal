@@ -22,7 +22,7 @@ window.ZI18N = { tr: { t: {
   'Pick as many as you like.': 'İstediğin kadar seçebilirsin.', 'pick as many as you like': 'istediğin kadar seç',
   'Dolls': 'Bebekler', 'New doll': 'Yeni bebek', 'Name': 'İsim', 'Skin': 'Ten', 'Start a fresh outfit': 'Yeni kıyafetle başla',
   'DOLL_NOTE': 'Her bebeğin kendi kıyafeti var. Bebeklerin ve kombinlerin bu cihazda kendiliğinden kaydedilir ve otomatik yedeklenir. Kalıcı bir kopya saklamak ya da bebekleri başka bir telefona taşımak için Kaydet ve yükle bölümünü kullan.',
-  'CREDIT': 'Bebek, kıyafet ve yüz çizimleri: Maelle Marylloup\'un DOLL paketleri (maellemarylloup.itch.io). Deniz kızı kuyrukları, sahneler ve oyun yüzü: zeysezhal. Eski görünümü mü seviyorsun? <a href="classic.html">Klasik çizimlerle oyna</a> (yalnızca İngilizce).',
+  'CREDIT': 'Bebek, kıyafet ve yüz çizimleri: Maelle Marylloup\'un DOLL paketleri (maellemarylloup.itch.io). Çantaların tümü ile birçok üst, etek ve şort: hale1 çizimleri. Deniz kızı kuyrukları, sahneler ve oyun yüzü: zeysezhal. Eski görünümü mü seviyorsun? <a href="classic.html">Klasik çizimlerle oyna</a> (yalnızca İngilizce).',
   'Hair colour': 'Saç rengi', 'Hand-drawn face': 'Çizim yüz', 'Game face': 'Oyun yüzü', 'Eye colour': 'Göz rengi', 'Eyes': 'Gözler', 'Pupils': 'Gözbebekleri',
   'Lashes': 'Kirpikler', 'Eyebrows': 'Kaşlar', 'Nose': 'Burun', 'Lip colour': 'Dudak rengi', 'Mouth': 'Ağız', 'Cheeks': 'Yanaklar',
   'Expression': 'İfade', 'Lips': 'Dudaklar', 'Eyeshadow': 'Far', 'Blush': 'Allık', 'Little details': 'Küçük detaylar', 'Freckles': 'Çiller', 'Beauty mark': 'Ben',

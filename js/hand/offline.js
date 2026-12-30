@@ -11,15 +11,22 @@ const allPictures = () => {
     ...ART.skins.flatMap(s => [s.src, `assets/arms/${s.id}.webp`, `assets/arms/${s.id}_hand.webp`, ...sets.flatMap(u => [`assets/body/${s.id}_${u}.webp`, `assets/body/${s.id}_${u}_b.webp`])])
   ].filter(Boolean);
 };
-/* On the maker's own computer there is no copy, so a changed drawing shows at once; "?offline" behind the address turns it on. */
-const wanted = () => 'serviceWorker' in navigator && /^http/.test(location.protocol) && (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || new URLSearchParams(location.search).has('offline'));
+/* On the maker's own computer there is no copy, so a changed drawing shows at once. "?offline" behind the address turns
+   it on, and opening the game without it turns it off again. */
+const makersOwn = () => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !new URLSearchParams(location.search).has('offline');
 /* A first visit keeps what it has already loaded. Whoever comes back, or has the game on the Home Screen, gets every
    picture (about 5 MB), unless the phone is set to save data. */
 const keepOffline = async returning => {
-  if (!wanted()) return;
+  if (!('serviceWorker' in navigator) || !/^http/.test(location.protocol)) return;
   try {
-    navigator.serviceWorker.register('sw.js');
-    const sw = (await navigator.serviceWorker.ready).active;
+    const workers = navigator.serviceWorker;
+    if (makersOwn()) {
+      const old = await workers.getRegistration();
+      if (old && old.active && old.active.scriptURL === new URL('sw.js', document.baseURI).href) await old.unregister();
+      return;
+    }
+    await workers.register('sw.js');
+    const sw = (await workers.ready).active;
     const atHome = matchMedia('(display-mode: standalone)').matches || navigator.standalone, saver = navigator.connection && navigator.connection.saveData;
     const all = (returning || atHome) && !saver;
     await new Promise(ok => setTimeout(ok, 1500)); /* the first picture of the doll goes first */

@@ -8,7 +8,7 @@ const G = window.G;
 const LANG_KEY = 'zeysezhal.lang';
 const EN = { /* the longer English texts, by key */
   DOLL_NOTE: 'Every doll keeps her own outfit. Your dolls and looks save themselves on this device, with automatic backups. Use Save &amp; load to keep a copy for good or move dolls to another phone.',
-  CREDIT: 'Doll, clothes and face art: DOLL packs by Maelle Marylloup (maellemarylloup.itch.io). Mermaid tails, backdrops and the game face: zeysezhal. Prefer the old look? <a href="classic.html">Play the classic drawings</a>.',
+  CREDIT: 'Doll, clothes and face art: DOLL packs by Maelle Marylloup (maellemarylloup.itch.io). All bags and many tops, skirts and shorts: the hale1 picture sheets. Mermaid tails, backdrops and the game face: zeysezhal. Prefer the old look? <a href="classic.html">Play the classic drawings</a>.',
   MER_NOTE: 'A tail swaps out the bottom and dress, and hides shoes and socks. A mermaid top swaps out the top and dress. Try the Under the sea backdrop.',
   AUTO_TITLE: 'Your dolls are saved on this device',
   KEEP_NOTE: 'Save a file to keep your dolls safe for good, or to open them on another phone or computer.',

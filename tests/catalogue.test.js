@@ -46,4 +46,7 @@ test('the pages load only files that exist', () => {
     const files = [...scriptsOf(page), ...[...html.matchAll(/<link [^>]*href="([^"?]+)/g)].map(m => m[1]).filter(f => !f.startsWith('https:'))];
     assert.deepEqual(files.filter(f => !there(f)), [], page); assert.ok(files.length > 5);
   }
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), preview = /property="og:image" content="https:\/\/[^/]+\/zeysezhal\/([^"]+)"/.exec(read('index.html'))[1];
+  const more = [preview, ...JSON.parse(read('manifest.webmanifest')).icons.map(i => i.src), ...[...read('fonts/fonts.css').matchAll(/url\(([^)]+)\)/g)].map(m => `fonts/${m[1]}`)];
+  assert.deepEqual(more.filter(f => !there(f)), []); assert.ok(more.length > 8);
 });

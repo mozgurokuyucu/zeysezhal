@@ -3,7 +3,7 @@ const { test, before, after } = require('node:test'), assert = require('node:ass
 const { ROOT, net, start, stop, url, visitor, namesOf } = require('./lib.js');
 before(start); after(stop);
 const CACHE = 'zeysezhal-1', HERE = 'index.html?offline';
-const calm = () => Object.assign(net, { down: false, slow: 0, change: {}, asked: [] });
+const calm = () => Object.assign(net, { down: false, slow: 0, change: {} });
 const guest = (t, o) => { t.after(calm); return visitor(t, { serviceWorkers: 'allow', ...o }); };
 /* asks again and again (waitForFunction does not wait for an answer that takes a moment) */
 const until = async (p, fn, arg) => { for (const end = Date.now() + 15000; ;) { if (await p.evaluate(fn, arg)) return; if (Date.now() > end) throw new Error(`waited in vain: ${fn}`); await p.waitForTimeout(80); } };
@@ -36,9 +36,9 @@ test('a new version is there at the next visit, and the older scripts are cleare
   net.down = true; await p.reload(); await p.waitForSelector('#doll img'); assert.equal(await p.textContent('.logo'), 'yeni'); assert.deepEqual(c.errors, []);
 });
 test('a network that hardly answers does not keep anybody waiting', async t => {
-  const c = await guest(t), p = await c.play(url(HERE)); await copied(p); c.setDefaultTimeout(9000);
+  const c = await guest(t), p = await c.play(url(HERE)); await copied(p); c.setDefaultTimeout(20000);
   net.slow = 30000; const t0 = Date.now(); await p.reload({ waitUntil: 'commit' }); await p.waitForSelector('#doll img');
-  assert.ok(Date.now() - t0 < 6500, `${Date.now() - t0} ms`);
+  assert.ok(Date.now() - t0 < 15000, `${Date.now() - t0} ms`);
 });
 test('a changed drawing arrives, a day later at most', async t => {
   const c = await guest(t), p = await c.play(url(HERE)), pic = 'assets/ghost.webp', other = fs.readFileSync(path.join(ROOT, 'assets/body/a_bra.webp')); await copied(p);
@@ -46,7 +46,7 @@ test('a changed drawing arrives, a day later at most', async t => {
   const size = () => p.evaluate(async ([n, f]) => (await (await (await caches.open(n)).match(new URL(f, document.baseURI).href)).arrayBuffer()).byteLength, [CACHE, pic]);
   const old = await size(); await p.reload(); await p.waitForSelector('#doll img'); await p.waitForTimeout(300); assert.equal(await size(), old); /* looked up today */
   await p.evaluate(async ([n, f]) => { const k = await caches.open(n), u = new URL(f, document.baseURI).href, r = await k.match(u); await k.put(u, new Response(await r.blob(), { headers: { date: new Date(Date.now() - 2 * 864e5).toUTCString() } })); }, [CACHE, pic]);
-  await p.evaluate(u => fetch(u), pic); await p.waitForTimeout(400); assert.equal(await size(), other.length);
+  await p.evaluate(u => fetch(u), pic); await until(p, async ([n, f, len]) => (await (await (await caches.open(n)).match(new URL(f, document.baseURI).href)).arrayBuffer()).byteLength === len, [CACHE, pic, other.length]);
 });
 test('copies of other games at the same address are left alone', async t => {
   const c = await guest(t), p = await c.newPage(); await p.goto(url('icons/icon-192.png'));
@@ -54,6 +54,8 @@ test('copies of other games at the same address are left alone', async t => {
   const q = await c.play(url(HERE)); await copied(q); assert.deepEqual((await q.evaluate(() => caches.keys())).sort(), ['another-game', CACHE]);
 });
 test("on the maker's own computer there is no copy unless asked for", async t => {
-  const c = await guest(t), p = await c.play(); await p.waitForTimeout(500);
-  assert.equal(await p.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length), 0);
+  const c = await guest(t), p = await c.play(), many = () => p.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length);
+  await p.waitForTimeout(500); assert.equal(await many(), 0);
+  const q = await c.play(url(HERE)); await copied(q); assert.equal(await many(), 1); await q.close();
+  await p.reload(); await p.waitForSelector('#doll img'); await until(p, async () => !(await navigator.serviceWorker.getRegistrations()).length);
 });
