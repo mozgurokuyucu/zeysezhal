@@ -5,7 +5,7 @@ const G = window.G, {
   Z, ART, C, MAX_DOLLS, $, esc, pick, clone, scene, tx, fx, LANG_KEY, HAIR, EYE_COLS, LIP_TINTS,
   FP, LOOK, DEFAULTS, NEW_NAMES, SAVE_KEY, SAVE_VERSION, FILE_SAVED_KEY, fixLook, validSave, migrate, surpriseOutfit,
   cur, hist, fut, snap, ls, saved, save, pull, loadSave, addBackup, readBackups, remember, keepMine, readCode, saveFile, copyText, backupCode, addDolls,
-  layers, layerHTML, headPic, photo, TABS, drawTabs, drawPane,
+  layers, layerHTML, headPic, photo, TABS, drawTabs, drawPane, toggleFav,
   modal, closeModal, redrawModal, toast, drawLooks, saveLook, describeSave, ago, needsHome, openFile, drawPreview, drawSaveHub, drawHistory,
   askClassic, bringBackClassic
 } = G;
@@ -33,18 +33,14 @@ const avPics = new WeakMap();
 const drawDolls = () => {
   const box = $('dolls'), btns = [...box.querySelectorAll('[data-doll]')];
   btns.slice(G.state.dolls.length).forEach(b => b.remove());
-  let add = $('adddoll');
   G.state.dolls.forEach((d, i) => {
     let b = btns[i];
-    if (!b) { b = document.createElement('button'); b.className = 'av'; b.setAttribute('role', 'tab'); b.dataset.doll = i; box.insertBefore(b, add); }
+    if (!b) { b = document.createElement('button'); b.className = 'av'; b.setAttribute('role', 'tab'); b.dataset.doll = i; box.appendChild(b); }
     const pic = headPic(d, 'av' + i);
     if (avPics.get(b) !== pic) { b.innerHTML = pic; avPics.set(b, pic); }
     b.setAttribute('aria-selected', i === G.state.cur); b.setAttribute('aria-label', d.name); b.title = d.name;
   });
-  if (G.state.dolls.length < MAX_DOLLS) {
-    if (!add) { add = document.createElement('button'); add.className = 'av add'; add.id = 'adddoll'; add.textContent = '+'; box.appendChild(add); }
-    add.setAttribute('aria-label', tx('Add a doll')); add.title = tx('Add a doll');
-  } else if (add) add.remove();
+  $('adddoll').hidden = G.state.dolls.length >= MAX_DOLLS;
 };
 const showCurrentAvatar = () => { const b = $('dolls').querySelector('[aria-selected="true"]'); if (b) b.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); };
 const tools = () => { $('undo').disabled = !hist.length; $('redo').disabled = !fut.length; };
@@ -120,6 +116,12 @@ const act = (a, el) => {
   if (a === 'merid') change(lk => { lk.mer.id = v || null; if (v) { lk.dress.id = null; lk.bottom.id = null; } }, { at: AT.mer });
   if (a === 'mertop') change(lk => { lk.mer.top = v || null; if (v) { lk.dress.id = null; lk.top.id = null; } }, { at: 340 });
   if (a === 'mer') change(lk => { lk.mer[k] = v; }, { at: k === 'c' ? AT.mer : 340 });
+  if (a === 'filter') { G.filter[k] = v; drawPane(); $('pane').scrollTop = 0; }
+  if (a === 'fav') {
+    toggleFav(k, v); drawPane();
+    /* taken off the list of favourites: the piece is gone from the drawer, so the keyboard goes on from its start */
+    if (!el.isConnected) ($('pane').querySelector('.fav') || $('pane').querySelector('.chips [aria-pressed="true"]')).focus({ preventScroll: true });
+  }
   if (a === 'scene') change(lk => { lk.scene = v; }, { spark: false });
   if (a === 'doll') switchDoll(+v);
   if (a === 'adddoll') addDoll();
@@ -150,6 +152,27 @@ const newName = () => {
   if (n) return n;
   for (let i = 2; ; i++) { const s = tx(`Doll ${i}`); if (!used.has(s)) return s; }
 };
+/* on phones the wardrobe can be pulled up over a part of the stage: by dragging its handle, or with a tap on it */
+const nameGrab = () => { const l = tx($('app').classList.contains('tall') ? 'Make the wardrobe smaller' : 'Make the wardrobe bigger'); $('grab').setAttribute('aria-label', l); $('grab').title = l; };
+const pullUp = tall => { $('app').classList.toggle('tall', tall); nameGrab(); };
+const drawer = () => {
+  const app = $('app'), grab = $('grab'), closet = grab.parentNode;
+  let from = null, moved = false;
+  const end = e => {
+    if (!from) return;
+    const up = from.y - e.clientY, tall = app.classList.contains('tall');
+    from = null; app.classList.remove('dragging'); app.style.removeProperty('--drawer');
+    if (moved && e.type === 'pointerup') pullUp(tall ? up > -40 : up > 40);
+  };
+  grab.addEventListener('pointerdown', e => { from = { y: e.clientY, h: closet.offsetHeight + parseFloat(getComputedStyle(closet).marginTop) }; moved = false; grab.setPointerCapture(e.pointerId); });
+  grab.addEventListener('pointermove', e => {
+    if (!from || (!moved && Math.abs(e.clientY - from.y) < 6)) return;
+    moved = true; app.classList.add('dragging');
+    app.style.setProperty('--drawer', `${Z.clamp(from.h + from.y - e.clientY, app.offsetHeight * .3, app.offsetHeight * .8)}px`);
+  });
+  grab.addEventListener('pointerup', end); grab.addEventListener('pointercancel', end);
+  grab.addEventListener('click', () => { if (!moved) pullUp(!app.classList.contains('tall')); moved = false; });
+};
 /* switching language redraws every piece of text */
 const STATIC_TEXT = [['undo', 'Undo', 'Undo'], ['redo', 'Redo', 'Redo'], ['savebtn', 'Save & load', 'Save'], ['shuffle', 'Surprise outfit', 'Surprise'], ['looks', 'Saved looks', 'Looks'], ['photo', 'Take a picture', 'Photo'], ['show', 'Runway show', 'Show']];
 const applyLang = () => {
@@ -158,6 +181,8 @@ const applyLang = () => {
   nameSave();
   $('exitshow').textContent = tx('Back to the closet');
   $('dolls').setAttribute('aria-label', tx('Your dolls'));
+  $('adddoll').setAttribute('aria-label', tx('Add a doll')); $('adddoll').title = tx('Add a doll');
+  nameGrab();
   document.querySelector('.closet').setAttribute('aria-label', tx('Wardrobe'));
   $('tabs').setAttribute('aria-label', tx('Wardrobe sections'));
   $('mclose').setAttribute('aria-label', tx('Close'));
@@ -233,15 +258,17 @@ const start = async data => {
   $('tabs').addEventListener('click', e => {
     const b = e.target.closest('[data-tab]'); if (!b) return;
     G.tab = b.dataset.tab; $('pane').scrollTop = 0;
-    document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === G.tab));
-    drawPane(); b.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
+    drawTabs(); drawPane();
+    b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
   });
   $('tabs').addEventListener('keydown', e => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     const i = TABS.findIndex(t => t.id === G.tab), n = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
     $('tab-' + n.id).click(); $('tab-' + n.id).focus();
   });
-  $('dolls').addEventListener('click', e => { const b = e.target.closest('[data-doll]'); if (b) switchDoll(+b.dataset.doll); else if (e.target.closest('#adddoll')) addDoll(); });
+  $('dolls').addEventListener('click', e => { const b = e.target.closest('[data-doll]'); if (b) switchDoll(+b.dataset.doll); });
+  $('adddoll').addEventListener('click', addDoll);
+  drawer();
   $('undo').addEventListener('click', () => restore(hist, fut));
   $('redo').addEventListener('click', () => restore(fut, hist));
   $('shuffle').addEventListener('click', () => change(surpriseOutfit, { dolls: true }));

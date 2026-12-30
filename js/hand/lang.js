@@ -28,6 +28,7 @@ const EN = { /* the longer English texts, by key */
   HOME_1: 'Save your dolls to a file with the button below.',
   HOME_2: 'Tap Share in the browser, then Add to Home Screen.',
   HOME_3: 'Open the game from the Home Screen, come to this window there and tap Open a file.',
+  NO_FAVS: 'No favourites here yet. Tap the heart on a piece you love.',
   CLASSIC_ASK: 'Bring them into the new hand-drawn game? Their hair, face and outfits are matched to the closest new pieces. They also stay in the classic game.'
 };
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -60,7 +61,8 @@ const EN_F = {
   restoredFrom: t => `Brought back the version from ${t}.`,
   welcomeBack: (n, extra, max) => `Welcome back! ${n} doll${n === 1 ? ' is' : 's are'} here again${extra ? `; ${extra} more ${extra === 1 ? 'is' : 'are'} kept in Saved looks, because ${max} dolls fit at once` : ''}.`,
   foundClassic: d => `We found your dolls from the earlier version of zeysezhal: <b>${d}</b>.`,
-  dollCount: (n, max) => `${n} of ${max}`
+  dollCount: (n, max) => `${n} of ${max}`,
+  favourite: n => `Favourite: ${n}`
 };
 G.lang = (() => {
   try { const s = localStorage.getItem(LANG_KEY); if (s === 'tr' || s === 'en') return s; } catch (e) { /* storage blocked */ }

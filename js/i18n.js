@@ -12,6 +12,8 @@ window.ZI18N = { tr: { t: {
   'Shoes': 'Ayakkabı', 'Socks': 'Çorap', 'Bags': 'Çanta', 'Jewelry': 'Takı', 'Head': 'Baş', 'Wings': 'Kanat', 'Tails': 'Kuyruk', 'Ears': 'Kulak', 'Basics': 'İç giyim', 'Scenes': 'Sahne',
   'Colours': 'Renkler', 'Colour': 'Renk', 'None': 'Yok', 'Styles': 'Modeller', 'Style': 'Model', 'Fringe': 'Kâkül', 'pick a style': 'bir model seç',
   'Long sleeves': 'Uzun kollu', 'Short sleeves': 'Kısa kollu', 'Sleeveless': 'Kolsuz', 'Skirts': 'Etek', 'Long skirts': 'Uzun etek', 'Shorts': 'Şort', 'Trousers': 'Pantolon',
+  'Show only': 'Yalnızca bunları göster', 'All': 'Hepsi', 'Favourites': 'Favoriler', 'NO_FAVS': 'Burada henüz favorin yok. Sevdiğin parçanın kalbine dokun.',
+  'Make the wardrobe bigger': 'Gardırobu büyüt', 'Make the wardrobe smaller': 'Gardırobu küçült',
   'Necklaces': 'Kolyeler', 'Arms and hands': 'Kol ve el', 'Belts': 'Kemerler', 'Legs': 'Bacak',
   'Picking a dress swaps out the top, bottom and mermaid tail.': 'Elbise seçince üst, alt ve deniz kızı kuyruğu çıkarılır.',
   'Picking a top swaps out the dress and mermaid top.': 'Üst seçince elbise ve deniz kızı üstü çıkarılır.',
@@ -241,5 +243,6 @@ window.ZI18N = { tr: { t: {
   restoredFrom: t => `Geri getirildi: ${t} kaydedilen sürüm.`,
   welcomeBack: (n, extra, max) => `Tekrar hoş geldin! ${n} bebek geri geldi${extra ? `; ${extra} tanesi Kayıtlı kombinler içinde saklandı, çünkü en fazla ${max} bebek olabilir` : ''}.`,
   foundClassic: d => `Oyunun önceki sürümündeki bebeklerini bulduk: <b>${d}</b>.`,
-  dollCount: (n, max) => `${n} / ${max}`
+  dollCount: (n, max) => `${n} / ${max}`,
+  favourite: n => `Favori: ${n}`
 } } };
