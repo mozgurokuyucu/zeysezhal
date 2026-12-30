@@ -15,8 +15,8 @@ const TINTS = [
   { id: 'dark', name: 'Dark', f: 'brightness(.55) saturate(1.1)' },
   { id: 'pastel', name: 'Pastel', f: 'brightness(1.3) saturate(.6)' }
 ];
-/* Black, white and grey pieces have no colour that a shift could turn. They are dyed instead: made as light as the dye
-   asks for, browned all over, and turned from brown to the colour. The catalogue marks these pieces "grey".
+/* Black, white, grey and very pale pieces have hardly any colour that a shift could turn. They are dyed instead: made as
+   light as the dye asks for, browned all over, and turned from brown to the colour. The catalogue marks them "grey".
    "n-" keeps the two apart, so a doll saved with a plain shift on a black skirt still wears it in black. */
 const DYES = [
   { id: 'n-rose', name: 'Rose', light: 110, f: 'sepia(1) saturate(2.81) hue-rotate(-74deg)' },
@@ -32,6 +32,8 @@ const lighten = (from, to) => { const a = Math.min(to / Math.max(from, 1), 3), b
 const dye = (d, avg) => `${lighten(lumOf(avg), d.light)} ${d.f}`.trim();
 /* the colours a piece comes in: the five dyes, and a light or a dark version, whichever it is not already */
 const tintsOf = it => it && it.grey ? [TINTS[0], ...DYES.slice(0, 5), lumOf(it.avg) > 100 ? TINTS.find(t => t.id === 'dark') : DYES[5]] : TINTS;
+/* the same for the piece she wears, and its colour too if that is one from before these dyes: it is kept, so it gets a button */
+const tintsOn = (it, worn) => { const l = tintsOf(it), old = !l.some(t => t.id === worn) && TINTS.find(t => t.id === worn); return old ? [...l, old] : l; };
 /* what a chosen colour becomes on another piece: rose stays rose, as a shift or as a dye */
 const tintOn = (it, id) => [id, `n-${id}`, String(id).replace(/^n-/, '')].find(x => tintsOf(it).some(t => t.id === x)) || '';
 /* the CSS filter that gives a piece its colour */
@@ -95,5 +97,5 @@ const shiftPixels = (p, f) => {
   return p;
 };
 
-Object.assign(G, { TINTS, tintsOf, tintOn, tintFor, HAIR, EYE_COLS, LIP_TINTS, BROW_F, MER_COLORS, tintF, shiftPixels });
+Object.assign(G, { TINTS, tintsOf, tintsOn, tintOn, tintFor, HAIR, EYE_COLS, LIP_TINTS, BROW_F, MER_COLORS, tintF, shiftPixels });
 })();

@@ -325,7 +325,7 @@ const start = async data => {
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && $('app').classList.contains('showing')) $('app').classList.remove('showing');
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.target.closest('input')) { e.preventDefault(); e.shiftKey ? restore(fut, hist) : restore(hist, fut); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.target.closest('input, textarea')) { e.preventDefault(); e.shiftKey ? restore(fut, hist) : restore(hist, fut); }
   });
   try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => G.state); } catch (e) { /* not hosted with hot reload */ }
 };

@@ -90,6 +90,12 @@ test('a deleted look comes back, from the window and with the main Undo', async 
   await p.click('[data-act="dellook"]'); await p.click('#mclose'); await p.click('#undo'); assert.equal(await count(), 2);
   await p.click('#redo'); assert.equal(await count(), 1);
 });
+test('Ctrl+Z inside the code box is about the text there, not about the dolls', async t => {
+  const p = await play(t); await p.click('#adddoll'); const many = (await namesOf(p)).length;
+  await p.click('#savebtn'); await p.click('#mbody details.more summary'); await p.click('#bk-in'); await p.keyboard.type('abc');
+  await p.keyboard.press('Control+z'); assert.equal((await namesOf(p)).length, many);
+  await p.click('#mclose'); await p.keyboard.press('Control+z'); assert.equal((await namesOf(p)).length, many - 1);
+});
 test('a file takes the dolls to another device', async t => {
   const p = await play(t); await p.click('#adddoll'); await p.click('#savebtn');
   const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-act="bk-save"]')]), txt = fs.readFileSync(await d.path(), 'utf8');

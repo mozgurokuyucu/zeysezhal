@@ -3,8 +3,8 @@
 A dress-up game with hand-drawn fashion dolls, made for phones and played in the browser: **[mozgurokuyucu.github.io/zeysezhal](https://mozgurokuyucu.github.io/zeysezhal/)**
 
 - **Up to 30 dolls**, each with her own outfit, hair and face, in nine skin tones.
-- **More than 300 pieces:** tops, bottoms, dresses, jackets, shoes, socks, bags, jewellery, crowns and hats, wings, tails and ears, plus mermaid tails and tops.
-- **Colours:** clothes, shoes, socks, bags, wings, tails and ears come in eight colours, black, white and grey ones in seven. Hair comes in ten, mermaid tails in twelve and with four patterns. Jewellery, headwear and basics keep the colour they are drawn in.
+- **More than 300 pieces:** tops, bottoms, dresses, jackets, shoes, socks, bags, jewellery, glasses and crowns, wings, tails and ears, plus mermaid tails and tops.
+- **Colours:** clothes, shoes, socks, bags, wings, tails and ears come in eight colours, those with hardly any colour of their own in seven. Hair comes in ten, mermaid tails in twelve and with four patterns. Jewellery, headwear and basics keep the colour they are drawn in.
 - **Finding a piece:** buttons for each kind (skirts, shorts, long sleeves ...), hearts for favourites, and a drawer that can be pulled up.
 - **Surprise** picks a random outfit, **Looks** keeps outfits so any doll can wear them again, **Photo** makes a picture, and **Show** hides the wardrobe for a runway moment. Undo and redo work for every change.
 - **14 backdrops** to put her in.

@@ -1,7 +1,7 @@
 /* zeysezhal: the wardrobe drawer: tabs, tiles and colours */
 (() => {
 'use strict';
-const G = window.G, { esc, own, tx, clone, save, cropBox, LEG_CUT, tailSVG, nid, merTopSVG, fixLook, DEFAULTS, C, thumb, tintF, tintsOf, tintOn, tintFor, HAIR, headPic, scene, $, cur, ART, skinOf, earLayer, fpLayers, layerHTML, FP, MAX_DOLLS, fx, EYE_COLS, LIP_TINTS, EXPR, Z, MER_COLORS, MERMAIDS, MER_PATTERNS, merPatSwatch, MER_TOPS, item } = G;
+const G = window.G, { esc, own, tx, clone, save, cropBox, LEG_CUT, tailSVG, nid, merTopSVG, fixLook, DEFAULTS, C, thumb, tintF, tintsOn, tintOn, tintFor, HAIR, headPic, scene, $, cur, ART, skinOf, earLayer, fpLayers, layerHTML, FP, MAX_DOLLS, fx, EYE_COLS, LIP_TINTS, EXPR, Z, MER_COLORS, MERMAIDS, MER_PATTERNS, merPatSwatch, MER_TOPS, item } = G;
 
 G.tab = 'dress';
 G.filter = {}; /* what a section shows: section -> 'fav' or a kind; nothing: everything */
@@ -161,8 +161,8 @@ const drawPane = () => {
   } else if (t.multi) {
     h += sec('', chips(t.cat), { sticky: true, tight: true }) + sec('', grid(t.cat, t.id, { multi: true, filter: true }));
   } else {
-    const st = lk[t.id], it = item(t.cat, st.id), dyed = C[t.cat].recolor !== false, filter = filtered(t.cat);
-    if (dyed || filter) h += sec(dyed ? 'Colour' : '', `${dyed ? tintRow(t.id, tintsOf(it).map(x => ({ ...x, f: tintFor(it, x.id) })), it ? (tintsOf(it).some(x => x.id === st.tint) ? st.tint : '') : tintOn(it, st.tint), it ? it.avg : '#d9a0b8') : ''}${filter ? chips(t.cat) : ''}`, { sticky: true, tight: filter, small: it ? it.name : 'pick a style' });
+    const st = lk[t.id], it = item(t.cat, st.id), dyed = C[t.cat].recolor !== false, filter = filtered(t.cat), colours = tintsOn(it, it ? st.tint : ''), now = it ? st.tint : tintOn(it, st.tint);
+    if (dyed || filter) h += sec(dyed ? 'Colour' : '', `${dyed ? tintRow(t.id, colours.map(x => ({ ...x, f: tintFor(it, x.id) })), colours.some(x => x.id === now) ? now : '', it ? it.avg : '#d9a0b8') : ''}${filter ? chips(t.cat) : ''}`, { sticky: true, tight: filter, small: it ? it.name : 'pick a style' });
     h += sec(dyed && !filter ? 'Styles' : '', grid(t.cat, t.id, { filter }));
   }
   if (NOTES[t.id]) h += `<p class="note">${esc(tx(NOTES[t.id]))}</p>`;

@@ -16,11 +16,17 @@ test('rose, sunshine, mint, sky and violet look different from each other on eve
       const d = x.getImageData(0, 0, W, H).data, px = []; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 90) px.push(d[i], d[i + 1], d[i + 2], 255);
       const five = G.tintsOf(it).filter(c => /rose|sun|mint|sky|violet/.test(c.id)).map(c => G.shiftPixels(Uint8ClampedArray.from(px), G.tintFor(it, c.id)));
       let sum = 0; for (let i = 0; i < 5; i++) for (let j = 0; j < i; j++) for (let k = 0; k < px.length; k++) sum += Math.abs(five[i][k] - five[j][k]);
-      const mean = sum / (px.length * .75 * 10); if (!(mean >= 11)) out.push(`${cat}/${it.id} ${it.name}: ${mean.toFixed(1)}`);
+      const mean = sum / (px.length * .75 * 10); if (!(mean >= 13)) out.push(`${cat}/${it.id} ${it.name}: ${mean.toFixed(1)}`);
     });
     return out;
   });
   assert.deepEqual(weak, []);
+});
+test('the buttons of these five colours can be told apart, too', () => {
+  const G = engine().G, five = it => G.tintsOf(it).filter(c => /rose|sun|mint|sky|violet/.test(c.id)).map(c => [...G.shiftPixels(Uint8ClampedArray.from([1, 3, 5].map(i => parseInt(it.avg.slice(i, i + 2), 16)).concat(255)), G.tintFor(it, c.id))]);
+  const near = it => { const l = five(it); return Math.min(...l.flatMap((a, i) => l.slice(0, i).map(b => Math.hypot(...a.map((v, k) => v - b[k]))))); };
+  const pieces = Object.entries(G.C).filter(([cat, c]) => c.recolor !== false && cat !== 'hair' && cat !== 'bangs').flatMap(([cat, c]) => c.items.map(it => [`${cat}/${it.id} ${it.name}`, near(it)]));
+  assert.ok(pieces.length > 250); assert.deepEqual(pieces.filter(([, d]) => !(d >= 22)), []);
 });
 test('a chosen colour goes along from a coloured piece to a black one and back', async t => {
   const p = await play(t); await open(p, 'bottom');
@@ -33,13 +39,15 @@ test('a chosen colour goes along from a coloured piece to a black one and back',
   assert.deepEqual(await p.evaluate(() => { const b = document.querySelector('.tint[data-v="n-rose"]'); return [b.getAttribute('aria-pressed'), getComputedStyle(b).filter, getComputedStyle(b.firstChild).filter.includes('sepia')]; }), ['true', 'none', true]);
   await p.click('.tile[data-v="h55"]'); assert.equal((await doll(p)).bottom.tint, 'rose');
 });
-test('a black skirt saved with a plain colour shift stays as it was', async t => {
+test('a black skirt saved with a plain colour shift stays as it was, and that colour has a button as long as she wears it', async t => {
   const G = engine().G, d = G.migrate({ version: 1, dolls: [{ name: 'Eski', bottom: { id: 'c3', tint: 'sky' } }] }).dolls[0];
   assert.equal(G.layers(d, 'x').find(l => l.src && l.src.includes('bottom/c3')).f, 'hue-rotate(180deg) saturate(1.3) brightness(1.1)');
   const c = await visitor(t, { init: ([k, s]) => { if (location.protocol === 'http:' && !localStorage.getItem(k)) localStorage.setItem(k, s); }, arg: [KEY, JSON.stringify({ version: 3, savedAt: 1, cur: 0, looks: [], favs: {}, dolls: [d] })] });
   const p = await c.play(); await open(p, 'bottom');
   assert.equal((await doll(p)).bottom.tint, 'sky');
-  assert.deepEqual(await p.evaluate(() => [document.querySelector('.tint[aria-pressed="true"]').dataset.v, document.querySelector('.tile[data-v="c3"] img:last-child').style.filter]), ['', 'hue-rotate(180deg) saturate(1.3) brightness(1.1)']);
+  assert.deepEqual(await p.evaluate(() => [document.querySelector('.tint[aria-pressed="true"]').dataset.v, document.querySelector('.tile[data-v="c3"] img:last-child').style.filter]), ['sky', 'hue-rotate(180deg) saturate(1.3) brightness(1.1)']);
+  assert.equal(await p.locator('.tint').count(), 8); await p.click('.tint[data-v="n-rose"]'); assert.equal(await p.locator('.tint').count(), 7);
+  await p.click('#undo'); assert.equal(await p.getAttribute('.tint[aria-pressed="true"]', 'data-v'), 'sky');
   assert.deepEqual(c.errors, []);
 });
 test('surprise outfits only use colours the pieces come in', () => {
