@@ -1,7 +1,7 @@
 /* zeysezhal: saving: two copies, backups, files and codes */
 (() => {
 'use strict';
-const G = window.G, { SAVE_VERSION, parse, BACKUP_KEY, validSave, clone, MAX_BACKUPS, SAVE_KEY, BACKUP_EVERY, OLD_KEYS, migrate, MAX_DOLLS, MAX_LOOKS, esc } = G;
+const G = window.G, { MAX_DOLLS, esc, clone, SAVE_KEY, BACKUP_KEY, OLD_KEYS, SAVE_VERSION, MAX_BACKUPS, BACKUP_EVERY, MAX_LOOKS, cleanFavs, parse, validSave, migrate } = G;
 
 const hist = [], fut = [];
 const cur = () => G.state.dolls[G.state.cur];
@@ -15,13 +15,13 @@ const idb = (() => {
   const open = () => dbp || (dbp = new Promise((ok, bad) => {
     try { const r = indexedDB.open('zeysezhal', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); } catch (e) { bad(e); }
   }));
-  const timed = p => Promise.race([p, new Promise((_, bad) => setTimeout(() => bad(new Error('timeout')), 1500))]);
+  const timed = (p, ms = 1500) => Promise.race([p, new Promise((_, bad) => setTimeout(() => bad(new Error('timeout')), ms))]);
   return {
-    get: k => timed(open().then(db => new Promise((ok, bad) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => bad(q.error); }))),
-    set: (k, v) => timed(open().then(db => new Promise((ok, bad) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = ok; tx.onerror = () => bad(tx.error); })))
+    get: (k, ms) => timed(open().then(db => new Promise((ok, bad) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => bad(q.error); })), ms),
+    set: (k, v) => timed(open().then(db => new Promise((ok, bad) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = ok; t.onerror = t.onabort = () => bad(t.error); })))
   };
 })();
-const snapshotData = () => ({ format: 'zeysezhal-save', version: SAVE_VERSION, savedAt: Date.now(), dolls: G.state.dolls, cur: G.state.cur, looks: G.state.looks, importedClassic: !!G.state.importedClassic, classicAsked: !!G.state.classicAsked });
+const snapshotData = () => ({ format: 'zeysezhal-save', version: SAVE_VERSION, savedAt: Date.now(), dolls: G.state.dolls, cur: G.state.cur, looks: G.state.looks, favs: G.state.favs || {}, importedClassic: !!G.state.importedClassic, classicAsked: !!G.state.classicAsked });
 let lastBackupAt = 0;
 const readBackups = () => { const b = parse(ls.get(BACKUP_KEY)); return Array.isArray(b) ? b.filter(x => x && validSave(x.data)) : []; };
 const sameDolls = (a, b) => JSON.stringify([a.dolls, a.looks]) === JSON.stringify([b.dolls, b.looks]);
@@ -35,18 +35,48 @@ const addBackup = (reason, data) => {
   idb.set('backups', list).catch(() => {});
   lastBackupAt = Date.now();
 };
-G.lastSavedAt = 0;
+/* whether the last save really reached this device, and when that last happened */
+const saved = { ok: true, at: 0 };
+let lastRaw = null; /* the save in localStorage as this tab last wrote or read it */
+const writeSave = json => {
+  let ok = ls.set(SAVE_KEY, json);
+  /* storage full: the dolls as they are now matter more than the oldest versions */
+  for (const list = readBackups(); !ok && list.length;) { list.pop(); ls.set(BACKUP_KEY, JSON.stringify(list)); ok = ls.set(SAVE_KEY, json); }
+  if (ok) lastRaw = json;
+  return ok;
+};
+/* every change is written at once, to both places; one of them is enough to call it saved */
 const save = reason => {
-  const data = snapshotData();
-  if (ls.set(SAVE_KEY, JSON.stringify(data))) G.lastSavedAt = data.savedAt;
-  idb.set('save', data).then(() => { G.lastSavedAt = Math.max(G.lastSavedAt, data.savedAt); }).catch(() => {});
+  const data = snapshotData(), json = JSON.stringify(data), there = ls.get(SAVE_KEY);
+  /* pull() keeps tabs in step; if another tab was still quicker, its dolls go to the history instead of being lost */
+  if (there && there !== lastRaw) { const other = parse(there); if (validSave(other) && !sameDolls(migrate(other), data)) addBackup('Saved in another tab', other); }
+  const done = ok => { saved.ok = ok; if (ok) saved.at = Math.max(saved.at, data.savedAt); G.showSaved(ok); };
+  const mirror = idb.set('save', JSON.parse(json)).then(() => true, () => false);
+  if (writeSave(json)) done(true); else mirror.then(done);
   if (reason || Date.now() - lastBackupAt > BACKUP_EVERY) addBackup(reason || 'Automatic', data);
+};
+/* Another tab or window saved: take over its dolls, so that the next tap here builds on them instead of putting this
+   tab's older ones back. Undo starts over, because its steps belong to the older dolls. */
+const pull = () => {
+  const raw = ls.get(SAVE_KEY);
+  if (!raw || raw === lastRaw) return false;
+  const s = parse(raw);
+  if (!validSave(s)) return false;
+  const next = migrate(s);
+  if (!sameDolls(next, G.state)) {
+    if ((s.version | 0) < SAVE_VERSION) addBackup('Before changes from another tab'); /* a tab still running an older game may hold older dolls */
+    hist.length = 0; fut.length = 0; G.undoData = null;
+  }
+  lastRaw = raw; G.state = next;
+  return true;
 };
 /* the newest valid copy wins: localStorage, IndexedDB, the older hand-drawn save, then backups */
 const loadSave = async () => {
   const found = [];
-  const main = parse(ls.get(SAVE_KEY)); if (validSave(main)) found.push({ raw: main, src: 'main' });
-  try { const d = await idb.get('save'); if (validSave(d)) found.push({ raw: d, src: 'idb' }); } catch (e) { /* blocked */ }
+  lastRaw = ls.get(SAVE_KEY);
+  const main = parse(lastRaw); if (validSave(main)) found.push({ raw: main, src: 'main' });
+  /* with nothing in the first place, the copy is all there is: give a slow phone more time to find it */
+  try { const d = await idb.get('save', found.length ? 1500 : 6000); if (validSave(d)) found.push({ raw: d, src: 'idb' }); } catch (e) { /* blocked */ }
   if (!found.length) OLD_KEYS.forEach(k => { const o = parse(ls.get(k)); if (validSave(o)) found.push({ raw: o, src: 'old' }); });
   if (!found.length) {
     let b = readBackups()[0];
@@ -57,12 +87,22 @@ const loadSave = async () => {
   found.sort((a, b) => (b.raw.savedAt || 0) - (a.raw.savedAt || 0));
   return found[0];
 };
-const snap = () => JSON.stringify({ dolls: G.state.dolls, cur: G.state.cur });
+/* one step for undo: the dolls, and the saved look this step deleted or brought back, if any */
+const snap = extra => JSON.stringify({ dolls: G.state.dolls, cur: G.state.cur, ...extra });
 const localDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const backupCode = () => 'ZEYSEZHAL-SAVE ' + JSON.stringify(snapshotData());
-const readCode = txt => { txt = String(txt || '').trim(); const i = txt.indexOf('{'); const s = i >= 0 ? parse(txt.slice(i)) : null; return validSave(s) ? s : null; };
+/* a file or code, checked and cleaned; null if it is not a save */
+const readCode = txt => {
+  txt = String(txt || '').trim();
+  const i = txt.indexOf('{'), s = i >= 0 ? parse(txt.slice(i)) : null;
+  return validSave(s) ? migrate(s) : null;
+};
 G.undoData = null; /* the dolls as they were before the last open, restore or classic import */
-const keepFlags = raw => ({ importedClassic: !!(G.state.importedClassic || raw.importedClassic), classicAsked: !!(G.state.classicAsked || raw.classicAsked) });
+/* what stays when other dolls are opened: the classic-dolls answers, and the favourites of both */
+const keepMine = raw => ({
+  importedClassic: !!(G.state.importedClassic || raw.importedClassic), classicAsked: !!(G.state.classicAsked || raw.classicAsked),
+  favs: cleanFavs(Object.fromEntries([...new Set([...Object.keys(G.state.favs || {}), ...Object.keys(raw.favs || {})])].map(c => [c, [...((G.state.favs || {})[c] || []), ...((raw.favs || {})[c] || [])]])))
+});
 const remember = reason => { G.undoData = clone(snapshotData()); addBackup(reason, G.undoData); };
 /* adds the file's dolls next to the ones here, skipping exact copies; dolls past the limit become saved looks */
 const addDolls = raw => {
@@ -80,6 +120,7 @@ const addDolls = raw => {
   hist.push(snap()); fut.length = 0;
   if (take.length) G.state.cur = G.state.dolls.length;
   G.state.dolls.push(...take); G.state.looks.push(...overIn, ...looksIn);
+  G.state.favs = keepMine(s).favs;
   save('After adding dolls'); G.drawAll(); G.showCurrentAvatar();
   return r;
 };
@@ -106,5 +147,8 @@ const saveFile = async () => {
 };
 const readFile = file => new Promise(ok => { const rd = new FileReader(); rd.onload = () => ok(String(rd.result || '')); rd.onerror = () => ok(''); rd.readAsText(file); });
 
-Object.assign(G, { cur, save, readCode, readFile, ls, readBackups, remember, hist, fut, snap, addBackup, keepFlags, loadSave, saveFile, copyText, backupCode, addDolls });
+Object.assign(G, {
+  cur, hist, fut, snap, ls, saved, save, pull, loadSave, addBackup, readBackups, remember, keepMine,
+  readCode, readFile, saveFile, copyText, backupCode, addDolls
+});
 })();

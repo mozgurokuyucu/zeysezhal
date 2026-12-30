@@ -19,6 +19,15 @@ const EN = { /* the longer English texts, by key */
   REPLACE_NOTE: '"Replace my dolls" puts these in place of the dolls you have now. Yours stay in Go back in time.',
   UNDONE: 'Undone. Your dolls are back as they were.',
   BAD_FILE: 'That is not a zeysezhal save. Try another file or code.',
+  NOT_SAVED: 'This browser is not letting the game save your dolls.',
+  NOT_SAVED_TITLE: 'Your dolls are not saved on this device',
+  NOT_SAVED_NOTE: 'This browser is not letting the game keep anything. A private window or blocked site data can cause this. Save your dolls to a file before you close the game.',
+  HOME_HINT: 'A browser on iPhone may delete your dolls if you do not play for 7 days. A game on the Home Screen keeps them.',
+  HOME_TITLE: 'On iPhone and iPad, add the game to your Home Screen',
+  HOME_NOTE: 'The browser may delete your dolls if you do not play for 7 days. A game opened from the Home Screen keeps them. It starts out empty, so take your dolls along:',
+  HOME_1: 'Save your dolls to a file with the button below.',
+  HOME_2: 'Tap Share in the browser, then Add to Home Screen.',
+  HOME_3: 'Open the game from the Home Screen, come to this window there and tap Open a file.',
   CLASSIC_ASK: 'Bring them into the new hand-drawn game? Their hair, face and outfits are matched to the closest new pieces. They also stay in the classic game.'
 };
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -36,7 +45,7 @@ const EN_F = {
   lookToDoll: i => `Make a new doll with look ${i}`,
   saveDesc: (count, names, looks) => `${plural(count, 'doll')} (${names})${looks ? ` and ${plural(looks, 'saved look')}` : ''}`,
   countOnly: (d, l) => `${plural(d, 'doll')}${l ? `, ${plural(l, 'look')}` : ''}`,
-  autoSub: a => `They save themselves after every change, so there is nothing you need to do. Last saved ${a}.`,
+  autoSub: (a, home) => `They save themselves after every change${home ? '' : ', so there is nothing you need to do'}. Last saved ${a}.`,
   lastCopy: a => `Last copy saved ${a}.`,
   fileHas: d => `In this file: ${d}.`,
   savedOn: t => `Saved on ${t}.`,

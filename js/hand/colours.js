@@ -42,5 +42,37 @@ const LIP_TINTS = [
 const BROW_F = { '': 'invert(.3) sepia(1) saturate(1.4) brightness(.8)', dark: 'invert(.12) sepia(1) saturate(1.2) brightness(.7)', black: '', blonde: 'invert(.55) sepia(1) saturate(1.3)', platinum: 'invert(.65) sepia(.6) saturate(.8)', auburn: 'invert(.42) sepia(1) saturate(2.6) hue-rotate(-22deg)', copper: 'invert(.48) sepia(1) saturate(2.4) hue-rotate(-12deg)', pink: 'invert(.6) sepia(1) saturate(3) hue-rotate(285deg)', lavender: 'invert(.6) sepia(1) saturate(2) hue-rotate(215deg)', blue: 'invert(.5) sepia(1) saturate(3) hue-rotate(170deg)' };
 const MER_COLORS = [['#0f9d6e', 'Emerald'], ['#0b6e4f', 'Deep emerald'], ['#13a8a8', 'Teal'], ['#2f6fe0', 'Blue'], ['#8a4fff', 'Violet'], ['#ff3d9a', 'Hot pink'], ['#ff8cc6', 'Pink'], ['#e0b84f', 'Gold'], ['#ff6f61', 'Coral'], ['#c9b3ff', 'Lavender'], ['#22202a', 'Midnight'], ['#c7cbd6', 'Pearl']];
 
-Object.assign(G, { TINTS, MER_COLORS, HAIR, EYE_COLS, BROW_F, tintF, LIP_TINTS });
+/* ---- the same shifts, worked out pixel by pixel ----
+   Pictures on screen use CSS filters. A photo is painted on a canvas, and Safari has no filters there, so the photo
+   uses this instead, in every browser. The numbers are the ones the CSS filter standard gives for each function. */
+const MATRIX = {
+  brightness: b => [b, 0, 0, 0, b, 0, 0, 0, b, 0],
+  contrast: c => [c, 0, 0, 0, c, 0, 0, 0, c, 127.5 * (1 - c)],
+  invert: v => [1 - 2 * v, 0, 0, 0, 1 - 2 * v, 0, 0, 0, 1 - 2 * v, 255 * v],
+  saturate: s => [.213 + .787 * s, .715 - .715 * s, .072 - .072 * s, .213 - .213 * s, .715 + .285 * s, .072 - .072 * s, .213 - .213 * s, .715 - .715 * s, .072 + .928 * s, 0],
+  sepia: v => { const k = 1 - v; return [.393 + .607 * k, .769 - .769 * k, .189 - .189 * k, .349 - .349 * k, .686 + .314 * k, .168 - .168 * k, .272 - .272 * k, .534 - .534 * k, .131 + .869 * k, 0]; },
+  'hue-rotate': deg => {
+    const c = Math.cos(deg * Math.PI / 180), s = Math.sin(deg * Math.PI / 180);
+    return [.213 + c * .787 - s * .213, .715 - c * .715 - s * .715, .072 - c * .072 + s * .928, .213 - c * .213 + s * .143, .715 + c * .285 + s * .14, .072 - c * .072 - s * .283,
+      .213 - c * .213 - s * .787, .715 - c * .715 + s * .715, .072 + c * .928 + s * .072, 0];
+  }
+};
+const filterSteps = f => [...String(f || '').matchAll(/([a-z-]+)\((-?[\d.]+)/g)].map(m => MATRIX[m[1]](+m[2]));
+const clamp8 = v => v < 0 ? 0 : v > 255 ? 255 : v;
+/* p: RGBA bytes, changed in place */
+const shiftPixels = (p, f) => {
+  const steps = filterSteps(f);
+  for (let i = 0; i < p.length; i += 4) {
+    if (!p[i + 3]) continue;
+    let r = p[i], g = p[i + 1], b = p[i + 2];
+    for (const m of steps) {
+      const R = m[0] * r + m[1] * g + m[2] * b + m[9], G2 = m[3] * r + m[4] * g + m[5] * b + m[9], B = m[6] * r + m[7] * g + m[8] * b + m[9];
+      r = clamp8(R); g = clamp8(G2); b = clamp8(B);
+    }
+    p[i] = r; p[i + 1] = g; p[i + 2] = b;
+  }
+  return p;
+};
+
+Object.assign(G, { TINTS, HAIR, EYE_COLS, LIP_TINTS, BROW_F, MER_COLORS, tintF, shiftPixels });
 })();

@@ -1,4 +1,1 @@
-.claude/
-.DS_Store
-Thumbs.db
-art-test/
+node_modules/

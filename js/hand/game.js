@@ -1,7 +1,16 @@
 /* zeysezhal: the game itself: drawing the stage, changes with undo, buttons, starting up */
 (() => {
 'use strict';
-const G = window.G, { cur, layerHTML, layers, $, scene, fx, headPic, MAX_DOLLS, tx, hist, fut, Z, snap, save, drawPane, fixLook, drawTabs, C, drawSaveHub, addBackup, LOOK, pick, ART, HAIR, EYE_COLS, FP, LIP_TINTS, surpriseOutfit, NEW_NAMES, ls, LANG_KEY, clone, closeModal, remember, migrate, keepFlags, validSave, loadSave, SAVE_VERSION, DEFAULTS, askClassic, TABS, drawLooks, photo, modal, saveLook, saveFile, FILE_SAVED_KEY, esc, copyText, backupCode, addDolls, describeSave, readBackups, ago, bringBackClassic, openFile, readCode, drawPreview, drawHistory } = G;
+const G = window.G, {
+  Z, ART, C, MAX_DOLLS, $, esc, pick, clone, scene, tx, fx, LANG_KEY, HAIR, EYE_COLS, LIP_TINTS,
+  FP, LOOK, DEFAULTS, NEW_NAMES, SAVE_KEY, SAVE_VERSION, FILE_SAVED_KEY, fixLook, validSave, migrate, surpriseOutfit,
+  cur, hist, fut, snap, ls, saved, save, pull, loadSave, addBackup, readBackups, remember, keepMine, readCode, saveFile, copyText, backupCode, addDolls,
+  layers, layerHTML, headPic, photo, TABS, drawTabs, drawPane,
+  modal, closeModal, redrawModal, toast, drawLooks, saveLook, describeSave, ago, needsHome, openFile, drawPreview, drawSaveHub, drawHistory,
+  askClassic, bringBackClassic
+} = G;
+
+let started = false;
 
 /* ---- drawing ---- */
 /* the new outfit is built off-screen and swapped in only once every picture has loaded,
@@ -52,24 +61,37 @@ const AT = { top: 330, bottom: 560, dress: 450, jacket: 350, shoes: 820, socks: 
 const change = (fn, o = {}) => {
   hist.push(snap()); if (hist.length > 80) hist.shift(); fut.length = 0;
   fn(cur());
-  save(); flashSaved(); drawDoll(); if (o.pane !== false) drawPane(); if (o.dolls) drawDolls();
+  save(); drawDoll(); if (o.pane !== false) drawPane(); if (o.dolls) drawDolls();
   if (o.spark !== false) sparkle(o.at);
   tools();
 };
 const restore = (from, to) => {
   if (!from.length) return;
-  to.push(snap());
-  const s = JSON.parse(from.pop());
+  const s = JSON.parse(from.pop()), looks = G.state.looks;
+  to.push(snap(s.look ? { look: s.look, at: s.at, gone: !s.gone } : {}));
   G.state.dolls = s.dolls.map(fixLook); G.state.cur = s.cur;
-  save(); flashSaved(); drawAll();
+  if (s.look && s.gone) looks.splice(Math.min(s.at, looks.length), 0, s.look); /* a deleted look comes back to its place */
+  else if (s.look) { const i = looks.findIndex(l => JSON.stringify(l) === JSON.stringify(s.look)); if (i >= 0) looks.splice(i, 1); }
+  save(); drawAll();
 };
-/* a little green tick on the Save button each time the game saves itself */
-let savedTimer = 0;
-const flashSaved = () => {
-  const b = $('savebtn'); if (!b) return;
-  b.classList.add('saved'); clearTimeout(savedTimer);
-  savedTimer = setTimeout(() => b.classList.remove('saved'), 1300);
+const deleteLook = i => {
+  const look = G.state.looks[i]; if (!look) return;
+  addBackup('Before deleting a saved look');
+  hist.push(snap({ look, at: i, gone: true })); fut.length = 0;
+  G.state.looks.splice(i, 1);
+  save(); tools();
 };
+/* the Save button ticks green each time the game has saved itself, and keeps a red mark for as long as it cannot */
+let savedTimer = 0, warned = false;
+const showSaved = ok => {
+  const b = $('savebtn'), label = tx(ok ? 'Save & load' : 'Save & load: your dolls are not being saved');
+  b.classList.toggle('unsaved', !ok); b.setAttribute('aria-label', label); b.title = label;
+  if (ok && started) { b.classList.add('saved'); clearTimeout(savedTimer); savedTimer = setTimeout(() => b.classList.remove('saved'), 1300); }
+  if (!ok) b.classList.remove('saved');
+  if (!ok && !warned) { warned = true; toast(tx('NOT_SAVED'), tx('What can I do?'), () => drawSaveHub(), 0); }
+};
+/* the same game may be open in another tab: whatever it saved is taken over here */
+const sync = () => { if (G.state && pull()) { drawAll(); redrawModal(); } };
 const drawAll = () => { drawDoll(); drawDolls(); drawTabs(); drawPane(); tools(); };
 
 /* ---- actions ---- */
@@ -153,11 +175,11 @@ const lookToDoll = i => {
   const lk = fixLook(clone(l.look));
   if (G.state.dolls.some(d => d.name === lk.name)) lk.name = newName();
   G.state.dolls.push(lk); G.state.cur = G.state.dolls.length - 1;
-  save(); flashSaved(); drawAll(); sparkle(); showCurrentAvatar(); closeModal();
+  save(); drawAll(); sparkle(); showCurrentAvatar(); closeModal();
 };
 const useSave = (raw, reason) => {
   remember(reason);
-  G.state = Object.assign(migrate(raw), keepFlags(raw));
+  G.state = Object.assign(migrate(raw), keepMine(raw));
   hist.length = 0; fut.length = 0;
   save('After restoring'); drawAll(); showCurrentAvatar();
 };
@@ -165,31 +187,44 @@ const undoLast = () => {
   if (!G.undoData) return;
   const back = G.undoData; G.undoData = null;
   addBackup('Before undoing');
-  G.state = Object.assign(migrate(back), keepFlags(back));
+  G.state = Object.assign(migrate(back), keepMine(back));
   hist.length = 0; fut.length = 0;
   save('After undoing'); drawAll(); showCurrentAvatar();
 };
 
+/* on iPhone, players who came back are told now and then how to keep their dolls (the full steps are in Save & load) */
+const HOME_KEY = 'zeysezhal.homehint', HOME_EVERY = 14 * 86400 * 1000;
+const suggestHome = () => {
+  if (!returning || !saved.ok || !needsHome() || Date.now() - (+ls.get(HOME_KEY) || 0) < HOME_EVERY) return;
+  ls.set(HOME_KEY, String(Date.now()));
+  toast(tx('HOME_HINT'), tx('Show me how'), () => drawSaveHub(), 0);
+};
+
 /* ---- wiring ---- */
+let returning = false; /* this device already had dolls when the game opened */
 const start = async data => {
   if (validSave(data)) G.state = migrate(data);
   else {
     const got = await loadSave();
     if (got) {
+      returning = true;
       G.state = migrate(got.raw);
       /* keep an untouched copy of anything that came from an older save before upgrading it */
       if (got.src !== 'main' && got.src !== 'idb' || (got.raw.version || 1) < SAVE_VERSION) addBackup(got.src === 'backup' ? 'Recovered from a backup' : 'Before the update', got.raw);
-    } else G.state = { dolls: DEFAULTS(), cur: 0, looks: [] };
+    } else G.state = migrate({ dolls: DEFAULTS(), version: SAVE_VERSION });
   }
-  G.state.looks = G.state.looks || [];
+  pull(); /* another tab may have saved while this one was loading */
   save();
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* not supported */ }
-  addEventListener('pagehide', () => save());
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
+  addEventListener('storage', e => { if (e.key === SAVE_KEY) sync(); });
+  addEventListener('pageshow', sync); addEventListener('focus', sync);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
   applyLang();
   drawAll();
   showCurrentAvatar();
+  started = true;
   askClassic();
+  suggestHome();
   $('lang').addEventListener('click', () => setLang(G.lang === 'tr' ? 'en' : 'tr'));
   $('pane').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act, b); });
   $('pane').addEventListener('change', e => { if (e.target.id === 'doll-name') { const v = e.target.value.trim().slice(0, 16); if (v && v !== cur().name) change(lk => { lk.name = v; }, { dolls: true, spark: false }); } });
@@ -222,7 +257,8 @@ const start = async data => {
     if (a === 'open-backups') drawSaveHub();
     if (a === 'savelook') saveLook();
     if (a === 'lookdoll') lookToDoll(v);
-    if (a === 'dellook') { addBackup('Before deleting a saved look'); G.state.looks.splice(v, 1); save(); drawLooks(); }
+    if (a === 'dellook') { deleteLook(v); drawLooks({ justDeleted: true }); }
+    if (a === 'undolook') { restore(hist, fut); drawLooks(); }
     if (a === 'bk-save') saveFile().then(r => {
       if (r === 'ok') { ls.set(FILE_SAVED_KEY, String(Date.now())); drawSaveHub({ msg: esc(tx('FILE_SAVED')) }); }
       if (r === 'fail') { drawSaveHub({ code: true }); copyText(backupCode(), $('bk-out')); }
@@ -265,5 +301,5 @@ const start = async data => {
 const hot = window.claude && window.claude.hot;
 if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 
-Object.assign(G, { drawAll, showCurrentAvatar, flashSaved });
+Object.assign(G, { drawAll, showCurrentAvatar, showSaved });
 })();

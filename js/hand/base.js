@@ -10,9 +10,10 @@ C.under.recolor = false; /* the basics are baked into the body pictures */
 const MAX_DOLLS = 30;
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const clone = o => JSON.parse(JSON.stringify(o));
-const scene = (id, pfx) => (Z.SCENE_BY[id] || Z.SCENES[0]).draw(pfx);
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined; /* a saved id may be any word, even "constructor" */
+const scene = (id, pfx) => (own(Z.SCENE_BY, id) || Z.SCENES[0]).draw(pfx);
 let uid = 0;
 const nid = p => `${p}${(++uid).toString(36)}`;
 
-window.G = { Z, clone, pick, C, MAX_DOLLS, esc, ART, W, H, U, scene, $, nid };
+window.G = { Z, ART, C, W, H, U, MAX_DOLLS, $, esc, own, pick, clone, scene, nid };
 })();

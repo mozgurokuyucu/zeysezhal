@@ -1,7 +1,7 @@
 /* zeysezhal: what a doll is: the starting dolls, filling in and upgrading saved ones, surprise outfits */
 (() => {
 'use strict';
-const G = window.G, { clone, Z, pick, C, TINTS, MERMAIDS, MER_TOPS, MER_COLORS, MER_PATTERNS, HAIR } = G;
+const G = window.G, { Z, C, MAX_DOLLS, own, pick, clone, TINTS, MERMAIDS, MER_TOPS, MER_COLORS, MER_PATTERNS, HAIR } = G;
 
 const FP = window.FACE;
 const FP_DEFAULT = { on: true, eyes: '1', pupil: '3', eye: 'blue', lash: '2', brow: '2', nose: '1', mouth: '2', lip: '', decor: ['1'], ears: '1' };
@@ -30,46 +30,65 @@ const NEW_NAMES = ['Lina', 'Mira', 'Ada', 'Nova', 'Ela', 'Defne', 'Ruby', 'Iris'
    1. Saved choices are never overwritten: fixLook only fills in what is missing. If a picture is
       renamed or removed, the doll keeps the old choice and the drawing skips it or stands in.
    2. Item ids are permanent. If a picture must get a new id, add the old one to ALIASES.
-   3. One save with a version number; older saves are upgraded step by step, never thrown away.
+   3. One save with a version number; older saves are upgraded step by step (UPGRADES), never thrown away.
    4. The save is written twice (localStorage and IndexedDB); the newer copy wins when loading.
    5. Rolling automatic backups, plus one before every update, restore or removal.
-   6. Backup codes and files move dolls to another phone, browser or link. */
+   6. Backup codes and files move dolls to another phone, browser or link.
+   7. Open in two tabs, each takes over what the other one saved (pull in save.js). */
 const SAVE_KEY = 'zeysezhal.save', BACKUP_KEY = 'zeysezhal.backups', CLASSIC_KEY = 'zeysezhal.v1';
 const OLD_KEYS = ['zeysezhal.pack.v1'];
-const SAVE_VERSION = 2, MAX_BACKUPS = 15, BACKUP_EVERY = 5 * 60 * 1000, MAX_LOOKS = 100;
+const SAVE_VERSION = 3, MAX_BACKUPS = 15, BACKUP_EVERY = 5 * 60 * 1000, MAX_LOOKS = 100;
 const FILE_SAVED_KEY = 'zeysezhal.filesaved'; /* when a copy was last saved to a file */
 const ALIASES = {}; /* e.g. ALIASES.dress = { oldId: 'newId' } when a picture is renamed */
-const applyAliases = lk => Object.entries(ALIASES).forEach(([slot, map]) => { const st = lk[slot]; if (st && st.id && map[st.id]) st.id = map[st.id]; });
+const applyAliases = lk => Object.entries(ALIASES).forEach(([slot, map]) => { const st = lk[slot], to = st && st.id && own(map, st.id); if (to) st.id = to; });
+/* what to change in a save of version n so that it fits version n + 1. So far nothing needs converting:
+   2 only added the version number, 3 only added favourites, which start empty */
+const UPGRADES = {}; /* e.g. UPGRADES[3] = s => { ... } */
+
+/* Files and codes also come from other people, and their values end up in the drawings. So only the kinds of value the
+   game itself writes get through: ids, colours, yes/no and lists of ids. An id the game does not know is kept. */
+const isPart = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const isId = v => typeof v === 'string' && /^[\w-]{0,40}$/.test(v);
+const isColour = v => typeof v === 'string' && /^#[0-9a-f]{3,8}$/i.test(v);
+const cleanValue = (v, def) => v === null || typeof v === 'boolean' || isId(v) || isColour(v) ? v : Array.isArray(v) ? v.filter(isId) : def;
+const cleanPart = (v, def) => {
+  const out = clone(def);
+  if (isPart(v)) Object.keys(v).forEach(k => { const c = cleanValue(v[k], own(def, k)); if (c !== undefined) out[k] = c; });
+  return out;
+};
 const fixLook = lk => {
   const d = LOOK({});
-  Object.keys(d).forEach(k => {
-    if (lk[k] == null) lk[k] = clone(d[k]);
-    else if (d[k] && typeof d[k] === 'object' && !Array.isArray(d[k]) && typeof lk[k] === 'object') lk[k] = Object.assign(clone(d[k]), lk[k]);
+  Object.keys({ ...d, ...lk }).forEach(k => {
+    const def = own(d, k);
+    if (k === 'name') return;
+    if (isPart(def) || (def === undefined && isPart(lk[k]))) { lk[k] = cleanPart(lk[k], def || {}); return; }
+    const c = lk[k] == null ? def : cleanValue(lk[k], def);
+    if (c === undefined) delete lk[k]; else lk[k] = c;
   });
   if (!Array.isArray(lk.acc.ids)) lk.acc.ids = [];
   if (!Array.isArray(lk.fp.decor)) lk.fp.decor = [];
-  lk.name = String(lk.name || 'Doll').slice(0, 16);
-  /* colours go straight into the drawings, so anything that is not a colour (say, from a pasted code) is reset */
-  const colour = (o, k, fallback) => { if (o[k] == null && fallback === null) return; if (!/^#[0-9a-f]{3,8}$/i.test(String(o[k]))) o[k] = fallback; };
-  colour(lk.mer, 'c', d.mer.c); colour(lk.mer, 'tc', d.mer.tc);
-  colour(lk.face, 'eyes', d.face.eyes); colour(lk.face, 'lip', d.face.lip); colour(lk.face, 'shadow', null); colour(lk.face, 'blush', null);
+  lk.name = String(isPart(lk.name) || !lk.name ? 'Doll' : lk.name).slice(0, 16);
+  const colour = (part, k, fallback) => { if (!isColour(lk[part][k]) && !(lk[part][k] === null && fallback === null)) lk[part][k] = fallback; };
+  colour('mer', 'c', d.mer.c); colour('mer', 'tc', d.mer.tc);
+  colour('face', 'eyes', d.face.eyes); colour('face', 'lip', d.face.lip); colour('face', 'shadow', null); colour('face', 'blush', null);
   applyAliases(lk);
   return lk;
 };
+const cleanFavs = f => Object.fromEntries(Object.keys(C).filter(cat => isPart(f) && Array.isArray(f[cat])).map(cat => [cat, [...new Set(f[cat].filter(isId))]]));
 const parse = txt => { try { return JSON.parse(txt); } catch (e) { return null; } };
-const validSave = s => !!s && typeof s === 'object' && Array.isArray(s.dolls) && s.dolls.length > 0 && s.dolls.every(d => d && typeof d === 'object');
+const validSave = s => isPart(s) && Array.isArray(s.dolls) && s.dolls.length > 0 && s.dolls.every(isPart);
+/* any save, old or new, turned into the shape this version of the game works with */
 const migrate = raw => {
   const s = clone(raw);
-  let v = s.version || 1;
-  while (v < SAVE_VERSION) {
-    if (v === 1) { s.format = 'zeysezhal-save'; } /* v1: the first hand-drawn save, same shape without a version */
-    v++;
-  }
-  s.version = SAVE_VERSION;
-  s.looks = (Array.isArray(s.looks) ? s.looks : []).filter(l => l && l.look && typeof l.look === 'object');
-  s.dolls.forEach(fixLook); s.looks.forEach(l => fixLook(l.look));
-  s.cur = Z.clamp(s.cur | 0, 0, s.dolls.length - 1);
-  return s;
+  for (let v = Z.clamp(s.version | 0, 1, SAVE_VERSION); v < SAVE_VERSION; v++) if (UPGRADES[v]) UPGRADES[v](s);
+  const dolls = s.dolls.map(fixLook);
+  const looks = (Array.isArray(s.looks) ? s.looks : []).filter(l => l && isPart(l.look)).map(l => ({ look: fixLook(l.look), t: +l.t || 0 }));
+  looks.unshift(...dolls.splice(MAX_DOLLS).map(look => ({ look, t: Date.now() }))); /* more dolls than fit: only a hand-made code has them */
+  return {
+    format: 'zeysezhal-save', version: SAVE_VERSION, savedAt: +s.savedAt || 0,
+    dolls, cur: Z.clamp(s.cur | 0, 0, dolls.length - 1), looks: looks.slice(0, MAX_LOOKS), favs: cleanFavs(s.favs),
+    importedClassic: !!s.importedClassic, classicAsked: !!s.classicAsked
+  };
 };
 const EXPR = [['smile', 'Smile'], ['grin', 'Big smile'], ['happy', 'Giggle'], ['wink', 'Wink'], ['pout', 'Pout'], ['wow', 'Wow'], ['calm', 'Calm']];
 const surpriseOutfit = lk => {
@@ -96,5 +115,9 @@ const surpriseOutfit = lk => {
   if (Math.random() < 0.6) lk.scene = pick(Z.SCENES).id;
 };
 
-Object.assign(G, { SAVE_VERSION, parse, BACKUP_KEY, validSave, MAX_BACKUPS, SAVE_KEY, BACKUP_EVERY, OLD_KEYS, migrate, MAX_LOOKS, FP, fixLook, DEFAULTS, EXPR, FILE_SAVED_KEY, CLASSIC_KEY, LOOK, FP_DEFAULT, blank, surpriseOutfit, NEW_NAMES });
+Object.assign(G, {
+  FP, FP_DEFAULT, EXPR, NEW_NAMES, LOOK, DEFAULTS, blank, surpriseOutfit,
+  SAVE_KEY, BACKUP_KEY, CLASSIC_KEY, OLD_KEYS, FILE_SAVED_KEY, SAVE_VERSION, MAX_BACKUPS, BACKUP_EVERY, MAX_LOOKS,
+  fixLook, cleanFavs, parse, validSave, migrate
+});
 })();
