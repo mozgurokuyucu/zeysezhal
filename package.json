@@ -1,0 +1,11 @@
+{
+  "name": "zeysezhal",
+  "private": true,
+  "description": "Only for the tests: the game itself needs no packages and no build step.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

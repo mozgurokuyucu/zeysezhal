@@ -1,0 +1,132 @@
+/* hand-drawn edition: the same game shell, with the DOLL-pack drawings stacked as image layers */
+.dollbox { position: absolute; left: 50%; bottom: 0; height: 106%; aspect-ratio: 2 / 3; transform: translateX(-50%); max-width: 100%; pointer-events: none; }
+.dollbox > img, .dollbox > svg, .stack > img, .stack > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.app.showing .dollbox { animation: sway 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+.th { position: relative; overflow: hidden; border-radius: 10px; }
+.th { container-type: size; }
+.th > .fit { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 100%; height: 100%; width: min(100cqw, 100cqh * var(--r)); height: min(100cqh, 100cqw / var(--r)); }
+.th > img, .th > svg, .th > .stack { position: absolute; max-width: none; }
+.th img.g { opacity: .7; }
+.tile .th { width: 100%; height: 100%; }
+.tab .th { width: 38px; height: 38px; border-radius: 8px; }
+.av .th { width: 100%; height: 100%; border-radius: 50%; }
+.dc .th { width: 64px; height: 64px; border-radius: 50%; background: var(--blush); }
+.tint { flex: none; position: relative; width: 40px; height: 40px; border-radius: 50%; border: 0; padding: 0; background: none; }
+.tint i { position: absolute; inset: 0; border-radius: 50%; }
+.tint::after { content: ""; position: absolute; inset: 0; border: 2px solid #3a143026; border-radius: 50%; }
+.tint[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--panel), 0 0 0 6px var(--rasp); }
+.look .lookpic { position: relative; aspect-ratio: 5 / 6; overflow: hidden; }
+.look .lookpic > svg.bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.credit { font-size: 13px; color: var(--soft); margin: 14px 0 4px; }
+.bk h3 { margin: 18px 0 4px; font-size: 16px; font-weight: 900; }
+.bk textarea { width: 100%; min-height: 84px; margin-top: 8px; font: 13px/1.4 ui-monospace, Consolas, monospace; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 10px; }
+.bk .ok { background: #e3f7ec; color: #1f6b43; border-radius: 12px; padding: 10px 12px; font-weight: 800; margin: 0 0 10px; }
+.bkrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.bkrow small { display: block; color: var(--soft); font-size: 13px; font-weight: 700; }
+.bk label.btn { cursor: pointer; display: inline-flex; align-items: center; }
+@media (prefers-reduced-motion: reduce) { .app.showing .dollbox { animation: none; } }
+/* language switch and room for many dolls and longer Turkish words */
+.dolls { min-width: 0; }
+.dollcards.many { grid-template-columns: none; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: 92px; overflow-x: auto; position: relative; padding-bottom: 6px; overscroll-behavior-x: contain; }
+.langbtn { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 10px 0 7px; border: 2px solid #ffffff99; border-radius: 999px; background: var(--rasp-d); color: #fff; font-weight: 900; font-size: 13px; }
+.langbtn svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2; }
+.tab { width: auto; min-width: 64px; padding-inline: 5px; }
+.tab span { white-space: nowrap; }
+@media (min-width: 900px), (orientation: landscape) and (min-width: 640px) { .tool { width: auto; min-width: 60px; padding-inline: 6px; } .tool span { white-space: nowrap; } }
+@media (max-width: 430px) { .logo { font-size: 21px; } .bar { gap: 6px; padding-inline: 12px; } .langbtn { width: 34px; height: 34px; padding: 0; justify-content: center; } .langbtn span { display: none; } }
+/* small white text needs a slightly deeper raspberry to be easy to read */
+.btn, .modal .mhead { background: #d8246f; }
+.btn.alt { background: var(--blush); }
+.credit a { color: var(--rasp-d); }
+/* the button for a new doll stands next to the dolls, so it never scrolls out of sight */
+.av[hidden] { display: none; }
+.bar > .av.add { background: var(--rasp-d); }
+/* the wardrobe: a handle to pull it up on phones, buttons that narrow it down, hearts */
+.app:not(.showing) { grid-template-rows: auto minmax(0, 1fr) var(--drawer, min(47%, 460px)); }
+.closet { grid-template-rows: auto auto minmax(0, 1fr); }
+.grab { height: 16px; position: relative; border: 0; padding: 0; background: none; display: grid; place-items: center; touch-action: none; cursor: ns-resize; }
+.grab i { width: 44px; height: 5px; border-radius: 3px; background: var(--line); transition: background .15s; }
+.grab::before { content: ""; position: absolute; inset: -14px 0 -4px; } /* easier to catch with a finger than it looks */
+.grab:hover i, .grab:focus-visible i, .dragging .grab i { background: var(--rasp); }
+.grab + .tabs { padding-top: 0; }
+@media (prefers-reduced-motion: no-preference) { .app:not(.dragging) { transition: grid-template-rows .22s ease-out; } }
+/* room for the ring around the chosen colour, which was cut off */
+.row:not(.wrap):not(.chips) { padding: 6px; margin: 0 -6px; }
+.row.chips { gap: 6px; padding: 2px; scrollbar-width: none; }
+.row.chips::-webkit-scrollbar { display: none; }
+.chips .chip { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 4px 13px; font-size: 14px; }
+.chips .chip[aria-label] { min-width: 44px; justify-content: center; }
+.chips .chip svg { width: 18px; height: 18px; fill: var(--rasp); stroke: none; }
+.cell { position: relative; display: grid; }
+.fav { position: absolute; top: 2px; right: 2px; width: 32px; height: 32px; border: 0; border-radius: 50%; padding: 0; background: none; display: grid; place-items: center; }
+.fav svg { width: 19px; height: 19px; fill: #fff; stroke: #b58aa3; stroke-width: 1.8; }
+.fav[aria-pressed="true"] svg { fill: var(--rasp); stroke: var(--rasp-d); }
+/* save & load: the Save button ticks green whenever the game saves itself */
+#savebtn { position: relative; }
+#savebtn .ok { position: absolute; top: -4px; right: -4px; width: 20px; height: 20px; border-radius: 50%; background: #2fb36d; display: grid; place-items: center; opacity: 0; transform: scale(.3); transition: opacity .2s, transform .2s; pointer-events: none; }
+#savebtn .ok svg { width: 12px; height: 12px; stroke: #fff; stroke-width: 3.4; }
+#savebtn.saved .ok { opacity: 1; transform: scale(1); }
+#savebtn .no { display: none; position: absolute; top: -5px; right: -5px; width: 22px; height: 22px; border-radius: 50%; background: #c8102e; color: #fff; font: 900 15px/22px Nunito, system-ui, sans-serif; text-align: center; }
+#savebtn.unsaved .no { display: block; }
+.savedbox { display: flex; gap: 12px; align-items: center; background: #e3f7ec; color: #1f6b43; border-radius: 16px; padding: 12px 14px; }
+.savedbox i { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #1f7a49; color: #fff; display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: 18px; }
+.savedbox b { display: block; font-size: 16px; font-weight: 900; }
+.savedbox small { display: block; font-size: 13px; font-weight: 700; color: #2c7a52; margin-top: 2px; }
+.savedbox.no { background: #fde8ec; color: #8f0f33; }
+.savedbox.no i { background: #c8102e; }
+.savedbox.no small { color: #8f0f33; }
+.home { margin-top: 10px; padding: 12px 14px; border: 2px solid var(--sun); border-radius: 16px; background: #fff9e3; font-size: 14px; }
+.home p { margin: 4px 0; }
+.home ol { margin: 4px 0 0; padding-left: 20px; }
+.toast { position: fixed; z-index: 6; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(430px, calc(100% - 24px)); display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 16px; border-radius: 18px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 800; line-height: 1.3; box-shadow: 0 8px 30px #3a143055; }
+.toast[hidden] { display: none; }
+.toast span { flex: 1; }
+.toast .chip { flex: none; padding: 8px 14px; border-color: var(--rasp); color: var(--rasp-d); }
+.toast .x { flex: none; width: 36px; height: 36px; background: var(--blush); color: var(--rasp-d); font-size: 22px; }
+.bk .bad { background: #fde8ec; color: #a3123a; border-radius: 12px; padding: 10px 12px; font-weight: 800; margin: 0 0 10px; }
+.bk .ok .chip { margin-left: 6px; vertical-align: middle; }
+.bk details.more { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 8px; }
+.bk details.more summary { cursor: pointer; font-weight: 900; font-size: 15px; color: var(--rasp-d); padding: 8px 0; }
+.note.small { font-size: 13px; }
+.faces { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 4px; }
+.faces .face { width: 64px; display: grid; justify-items: center; gap: 2px; font-size: 13px; }
+.faces .face .th { width: 56px; height: 56px; border-radius: 50%; background: var(--blush); }
+.faces .face b { font-weight: 900; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.faces .more { align-self: center; font-weight: 900; color: var(--soft); }
+.faces.small { flex: none; width: 72px; flex-wrap: nowrap; gap: 0; margin: 0; align-items: center; }
+.faces.small .face { width: 20px; justify-items: start; }
+.faces.small .face .th { width: 30px; height: 30px; border: 2px solid #fff; }
+.bkrow > span { flex: 1; min-width: 0; }
+.btn.done { background: #1f7a49; box-shadow: 0 3px 0 #145634; }
+.look .mk { position: absolute; top: 6px; left: 6px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--rasp); color: #fff; font-size: 22px; font-weight: 900; line-height: 1; box-shadow: 0 2px 0 #0002; }
+.look.fresh { border-color: #2fb36d; box-shadow: 0 0 0 3px #2fb36d55; }
+/* mermaid tail patterns: a chip with a small round sample */
+.chip.pat { display: inline-flex; align-items: center; gap: 7px; padding-left: 5px; }
+.chip.pat svg { width: 28px; height: 28px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1.5px #3a143026; }
+/* the photo, shown as layers where the browser will not let the game make a picture file */
+.snapbox { position: relative; aspect-ratio: 5 / 6; overflow: hidden; border-radius: 16px; background: var(--blush); }
+.snapbox > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.snapbox > b { position: absolute; right: 14px; bottom: 10px; font: 400 26px/1 Shrikhand, Georgia, serif; color: #fff; text-shadow: 0 0 3px var(--rasp-d), 0 0 3px var(--rasp-d), 0 0 3px var(--rasp-d); }
+/* stacked layout, as on a phone held upright: the more pieces are in sight, the better */
+@media (max-width: 899.98px) and (orientation: portrait), (max-width: 639.98px) {
+  .sec.tight { padding-top: 5px; }
+  .sec.tight h3 { display: none; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(max(84px, 14vw), 1fr)); }
+  .app.tall:not(.showing) { --drawer: min(74%, 100% - 232px, 620px); }
+  .app.tall .tools { gap: 6px; }
+  .app.tall .tool { width: 40px; height: 40px; }
+  .app.tall .tools.right { display: grid; grid-template-columns: auto auto; }
+}
+@media (max-height: 500px) { .sec.tight { padding-top: 5px; } .sec.tight h3 { display: none; } }
+@media (max-width: 899.98px) and (orientation: portrait) and (max-height: 700px), (max-width: 639.98px) and (max-height: 700px) {
+  .app:not(.showing) { grid-template-rows: auto minmax(0, 1fr) var(--drawer, 50%); }
+  .tab .th, .tab > svg { width: 34px; height: 34px; }
+  .tabs { padding-bottom: 4px; }
+}
+/* wide screens and landscape phones: the wardrobe stands beside the stage and needs no handle */
+@media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
+  .app:not(.showing) { grid-template-rows: auto minmax(0, 1fr); }
+  .closet { grid-template-rows: auto minmax(0, 1fr); }
+  .grab { display: none; }
+  .grab + .tabs { padding-top: 8px; }
+}
