@@ -7,7 +7,7 @@ const G = window.G, {
   cur, hist, fut, snap, ls, saved, save, pull, loadSave, addBackup, readBackups, remember, keepMine, readCode, saveFile, copyText, backupCode, addDolls,
   layers, layerHTML, headPic, photo, TABS, drawTabs, drawPane, toggleFav,
   modal, closeModal, redrawModal, toast, drawLooks, saveLook, describeSave, ago, needsHome, openFile, drawPreview, drawSaveHub, drawHistory,
-  askClassic, bringBackClassic
+  askClassic, bringBackClassic, keepOffline
 } = G;
 
 let started = false;
@@ -253,6 +253,7 @@ const start = async data => {
   started = true;
   askClassic();
   suggestHome();
+  keepOffline(returning);
   $('lang').addEventListener('click', () => setLang(G.lang === 'tr' ? 'en' : 'tr'));
   $('pane').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act, b); });
   $('pane').addEventListener('change', e => { if (e.target.id === 'doll-name') { const v = e.target.value.trim().slice(0, 16); if (v && v !== cur().name) change(lk => { lk.name = v; }, { dolls: true, spark: false }); } });

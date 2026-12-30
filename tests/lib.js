@@ -6,10 +6,17 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const KEY = 'zeysezhal.save';
 
 let server, browser;
+/* net.down: no answer at all; net.slow: milliseconds before each answer; net.change[file]: { body(old), headers } instead of the file */
+const net = { down: false, slow: 0, change: {}, asked: [] };
 const start = async () => {
   server = http.createServer((q, r) => {
-    const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname));
-    fs.readFile(f.endsWith(path.sep) ? f + 'index.html' : f, (e, d) => { if (e || !f.startsWith(ROOT)) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'text/html' }); r.end(d); } });
+    if (net.down) return q.destroy();
+    const name = decodeURIComponent(new URL(q.url, 'http://x').pathname).slice(1) || 'index.html', f = path.join(ROOT, name), other = net.change[name] || {};
+    net.asked.push(q.url.slice(1));
+    fs.readFile(f, (e, d) => setTimeout(() => {
+      if (e || !f.startsWith(ROOT)) { r.writeHead(404); r.end(); return; }
+      r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'text/html', ...other.headers }); r.end(other.body ? other.body(d) : d);
+    }, net.slow).unref());
   });
   await new Promise(ok => server.listen(0, '127.0.0.1', ok));
   browser = await chromium.launch();
@@ -45,4 +52,4 @@ const engine = () => {
   scriptsOf('index.html').filter(f => !/\/(game)\.js$/.test(f)).forEach(f => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), w, { filename: f }));
   return w;
 };
-module.exports = { ROOT, KEY, devices, start, stop, url, visitor, play, saveOf, namesOf, paste, engine, scriptsOf };
+module.exports = { ROOT, KEY, net, devices, start, stop, url, visitor, play, saveOf, namesOf, paste, engine, scriptsOf };

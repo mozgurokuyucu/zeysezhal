@@ -5,12 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#e5307f">
 <title>zeysezhal</title>
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="icon" href="icon.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
+<!-- what a chat shows when somebody sends the link; the picture needs its full address -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="zeysezhal">
+<meta property="og:description" content="Bebeğini giydir, saçını ve yüzünü seç, fotoğrafını çek.">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:url" content="https://mozgurokuyucu.github.io/zeysezhal/">
+<meta property="og:image" content="https://mozgurokuyucu.github.io/zeysezhal/icons/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Üç çizim bebek ve zeysezhal yazısı">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="zeysezhal: a dress-up game with hand-drawn dolls, a big wardrobe and mermaid tails.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Shrikhand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css?v=1">
 <link rel="stylesheet" href="style.css?v=4">
 <link rel="stylesheet" href="hand.css?v=10">
 </head>
@@ -67,6 +78,7 @@
 <script src="js/hand/photo.js?v=10"></script>
 <script src="js/hand/wardrobe.js?v=10"></script>
 <script src="js/hand/fromclassic.js?v=10"></script>
+<script src="js/hand/offline.js?v=10"></script>
 <script src="js/hand/game.js?v=10"></script>
 </body>
 </html>

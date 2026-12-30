@@ -178,7 +178,7 @@ window.ZI18N = { tr: { t: {
   'Save & load: your dolls are not being saved': 'Kaydet ve yükle: bebeklerin kaydedilmiyor',
   'HOME_HINT': 'iPhone\'da tarayıcı, 7 gün oynamazsan bebeklerini silebilir. Ana Ekrandaki oyun onları saklar.', 'Show me how': 'Nasıl yapılır?',
   'HOME_TITLE': 'iPhone ve iPad\'de oyunu Ana Ekrana ekle',
-  'HOME_NOTE': 'Tarayıcı, 7 gün oynamazsan bebeklerini silebilir. Ana Ekrandan açılan oyun onları saklar. Oradaki oyun boş başlar, bu yüzden bebeklerini yanında götür:',
+  'HOME_NOTE': 'Tarayıcı, 7 gün oynamazsan bebeklerini silebilir. Ana Ekrandan açılan oyun onları saklar, internet yokken de açılır. Oradaki oyun boş başlar, bu yüzden bebeklerini yanında götür:',
   'HOME_1': 'Aşağıdaki düğmeyle bebeklerini dosyaya kaydet.',
   'HOME_2': 'Tarayıcıda Paylaş\'a, sonra Ana Ekrana Ekle\'ye dokun.',
   'HOME_3': 'Oyunu Ana Ekrandan aç, orada bu pencereye gel ve Dosya aç\'a dokun.',

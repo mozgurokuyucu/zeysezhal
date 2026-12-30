@@ -24,7 +24,7 @@ const EN = { /* the longer English texts, by key */
   NOT_SAVED_NOTE: 'This browser is not letting the game keep anything. A private window or blocked site data can cause this. Save your dolls to a file before you close the game.',
   HOME_HINT: 'A browser on iPhone may delete your dolls if you do not play for 7 days. A game on the Home Screen keeps them.',
   HOME_TITLE: 'On iPhone and iPad, add the game to your Home Screen',
-  HOME_NOTE: 'The browser may delete your dolls if you do not play for 7 days. A game opened from the Home Screen keeps them. It starts out empty, so take your dolls along:',
+  HOME_NOTE: 'The browser may delete your dolls if you do not play for 7 days. A game opened from the Home Screen keeps them, and opens without a connection too. It starts out empty, so take your dolls along:',
   HOME_1: 'Save your dolls to a file with the button below.',
   HOME_2: 'Tap Share in the browser, then Add to Home Screen.',
   HOME_3: 'Open the game from the Home Screen, come to this window there and tap Open a file.',
