@@ -6,14 +6,16 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const KEY = 'zeysezhal.save';
 
 let server, browser;
+/* the game lives in a folder, as it does on GitHub Pages; other folders are not its own */
+const HOME = '/zeysezhal/';
 /* net.down: no answer at all; net.slow: milliseconds before each answer; net.change[file]: { body(old), headers, wait } for one file */
 const net = { down: false, slow: 0, change: {} };
 const start = async () => {
   server = http.createServer((q, r) => {
     if (net.down) return q.destroy();
-    const name = decodeURIComponent(new URL(q.url, 'http://x').pathname).slice(1) || 'index.html', f = path.join(ROOT, name), other = net.change[name] || {};
+    const at = decodeURIComponent(new URL(q.url, 'http://x').pathname), name = at.slice(HOME.length) || 'index.html', f = path.join(ROOT, name), other = net.change[name] || {};
     fs.readFile(f, (e, d) => setTimeout(() => {
-      if (e || !f.startsWith(ROOT)) { r.writeHead(404); r.end(); return; }
+      if (e || !at.startsWith(HOME) || !f.startsWith(ROOT)) { r.writeHead(404); r.end(); return; }
       r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'text/html', ...other.headers }); r.end(other.body ? other.body(d) : d);
     }, other.wait || net.slow).unref());
   });
@@ -21,7 +23,7 @@ const start = async () => {
   browser = await chromium.launch();
 };
 const stop = async () => { await browser.close(); server.closeAllConnections(); await new Promise(ok => server.close(ok)); };
-const url = (file = 'index.html') => `http://127.0.0.1:${server.address().port}/${file}`;
+const url = (file = '') => `http://127.0.0.1:${server.address().port}${HOME}${file}`;
 
 const PHONE = { viewport: { width: 390, height: 664 }, locale: 'tr-TR', serviceWorkers: 'block' };
 /* a browser window of its own (own storage) */

@@ -2,7 +2,7 @@
 const { test, before, after } = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { ROOT, net, start, stop, url, visitor, namesOf } = require('./lib.js');
 before(start); after(stop);
-const CACHE = 'zeysezhal-1', HERE = 'index.html?offline';
+const CACHE = 'zeysezhal-1', HERE = '?offline';
 const calm = () => Object.assign(net, { down: false, slow: 0, change: {} });
 const guest = (t, o) => { t.after(calm); return visitor(t, { serviceWorkers: 'allow', ...o }); };
 /* asks again and again (waitForFunction does not wait for an answer that takes a moment) */
