@@ -14,6 +14,7 @@ to the settings. What it does to a piece:
 Settings for single pieces are in hale1.json, in picture coordinates (600 x 900). All of them are lists of polygons:
   cut   remove everything in here          keep  never remove anything in here
   pale  remove white and light skin here   fill  close a hole or a torn edge with the cloth around it
+        (the same polygon under cut and fill: put cloth over a spot)
 and
   light   true: pale cloth, so do not look for white and light skin by yourself (false: do look)
   straps  lines [x0, y0, x1, y1] that were too thin to survive and are drawn again
